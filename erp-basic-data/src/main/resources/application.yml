@@ -1,0 +1,48 @@
+spring:
+  profiles:
+    active: dev
+  application:
+    name: erp-basic-data
+  config:
+    import:
+      - optional:nacos:erp-basic-data.yml
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: 192.168.137.129:8848
+        namespace: erp-dev
+        service: erp-basic-data
+        # 配置Windows宿主机IP(VMnet8网卡IP),让虚拟机中的Nacos能正确路由到本机服务
+        ip: 192.168.137.1
+      config:
+        server-addr: 192.168.137.129:8848
+        namespace: erp-dev
+        file-extension: yml
+  mvc:
+    throw-exception-if-no-handler-found: true
+
+server:
+  port: 8082
+  servlet:
+    context-path: /api/basic
+
+# Knife4j API文档配置
+springdoc:
+  enabled: true
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    try-it-out-enabled: true
+    persist-authorization: true
+  knife4j:
+    enable: true
+    production: false
+    setting:
+      enable-dynamic-parameter: true
+      enable-cache: false
+      enable-footer: false
+      enable-footer-custom: false
+      language: zh-CN

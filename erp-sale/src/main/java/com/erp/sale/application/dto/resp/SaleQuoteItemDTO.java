@@ -1,0 +1,57 @@
+package com.erp.sale.application.dto.resp;
+
+import lombok.Data;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
+/**
+ * 销售报价分页响应项DTO
+ * <p>用于返回销售报价分页查询的列表项数据</p>
+ *
+ * @author ERP Team
+ */
+@Data
+public class SaleQuoteItemDTO implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 报价单ID
+     */
+    private Long id;
+
+    /**
+     * 报价单编号
+     */
+    private String quoteNo;
+
+    /**
+     * 报价日期
+     */
+    private LocalDateTime quoteDate;
+
+    /**
+     * 客户ID
+     */
+    private Long customerId;
+
+    /**
+     * 有效期
+     */
+    private LocalDateTime validityPeriod;
+
+    /**
+     * 备注
+     */
+    private String remark;
+
+    /**
+     * 创建时间
+     */
+    private LocalDateTime createTime;
+
+    /**
+     * 更新时间
+     */
+    private LocalDateTime updateTime;
+}

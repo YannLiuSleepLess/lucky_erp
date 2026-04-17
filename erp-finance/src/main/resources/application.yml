@@ -1,0 +1,76 @@
+spring:
+  profiles:
+    active: dev
+  application:
+    name: erp-finance
+  config:
+    import:
+      - optional:nacos:erp-finance.yml
+  rabbitmq:
+    host: 192.168.137.129
+    port: 5672
+    username: guest
+    password: guest
+    virtual-host: /
+    # 启用发布者确认机制（ConfirmCallback 必需）
+    publisher-confirm-type: correlated
+    # 启用返回回调（ReturnCallback 必需）
+    publisher-returns: true
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: 192.168.137.129:8848
+        namespace: erp-dev
+        service: erp-finance
+        # 配置Windows宿主机IP(VMnet8网卡IP),让虚拟机中的Nacos能正确路由到本机服务
+        ip: 192.168.137.1
+      config:
+        server-addr: 192.168.137.129:8848
+        namespace: erp-dev
+        file-extension: yml
+  mvc:
+    throw-exception-if-no-handler-found: true
+
+server:
+  port: 8086
+  servlet:
+    context-path: /api/finance
+
+# 多租户配置
+erp:
+  tenant:
+    enable: true
+    tenant-id-column: tenant_id
+  # MQ Outbox 配置（启用领域事件定时发送）
+  mq:
+    outbox:
+      enabled: true
+  # 日志配置
+  log:
+    enabled: true
+    print-request-params: true
+    print-response: true
+    print-headers: true
+    max-length: 2000
+    slow-request-threshold: 3000
+
+# Knife4j API文档配置
+springdoc:
+  enabled: true
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    try-it-out-enabled: true
+    persist-authorization: true
+  knife4j:
+    enable: true
+    production: false
+    setting:
+      enable-dynamic-parameter: true
+      enable-cache: false
+      enable-footer: false
+      enable-footer-custom: false
+      language: zh-CN

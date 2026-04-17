@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.auth.infrastructure.mapper.RoleMapper">
+
+    <!-- 根据菜单ID查询角色列表 -->
+    <select id="selectRolesByMenuId" resultType="com.erp.auth.infrastructure.po.RolePO">
+        SELECT r.*
+        FROM role r
+                 INNER JOIN role_menu rm ON r.id = rm.role_id
+        WHERE rm.menu_id = #{menuId}
+          AND r.deleted = 0
+    </select>
+
+    <!-- 根据角色ID查询已绑定的菜单ID列表 -->
+    <select id="selectMenuIdsByRoleId" resultType="java.lang.Long">
+        SELECT menu_id
+        FROM role_menu
+        WHERE role_id = #{roleId}
+          AND deleted = 0
+        ORDER BY create_time ASC
+    </select>
+
+</mapper>

@@ -1,0 +1,82 @@
+spring:
+  profiles:
+    active: dev
+  application:
+    name: erp-auth-center
+  config:
+    import:
+      - optional:nacos:erp-auth-center.yml
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: 192.168.137.129:8848
+        namespace: erp-dev
+        service: erp-auth-center
+        # 配置Windows宿主机IP(VMnet8网卡IP),让虚拟机中的Nacos能正确路由到本机服务
+        ip: 192.168.137.1
+      config:
+        server-addr: 192.168.137.129:8848
+        namespace: erp-dev
+        file-extension: yml
+  mvc:
+    throw-exception-if-no-handler-found: true
+
+server:
+  port: 8081
+  servlet:
+    context-path: /api/auth
+
+# JWT配置
+jwt:
+  secret: ${JWT_SECRET:erp_auth_secret_key_2026_production}
+  access-token-expiration: 86400000  # 24小时
+  refresh-token-expiration: 604800000  # 7天
+
+# 认证配置
+auth:
+  default-password: ${AUTH_DEFAULT_PASSWORD:123456}  # 用户重置密码的默认值
+
+# 多租户配置
+erp:
+  tenant:
+    enable: true
+    tenant-id-column: tenant_id
+    ignore-tables:
+      - tenant      # 租户表本身不需要租户隔离
+      # - user      # 用户表启用租户隔离（超级管理员也只能操作本租户的用户）
+      - role        # 角色表需要跨租户查询(如管理员查看所有角色)
+      - menu        # 菜单表需要跨租户查询(如管理员查看所有菜单)
+    ignore-table-patterns: # 支持通配符匹配
+      - "sys_*"             # 系统表
+      - "qrtz_*"            # Quartz定时任务表
+
+# Knife4j API文档配置
+springdoc:
+  enabled: true
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    try-it-out-enabled: true
+    persist-authorization: true
+  knife4j:
+    enable: true
+    production: false
+    setting:
+      enable-dynamic-parameter: true
+      enable-cache: false
+      enable-footer: false
+      enable-footer-custom: false
+      language: zh-CN
+    audit:
+      enabled: false  # 是否启用审计日志（生产环境建议开启）
+  # 日志配置
+  log:
+    enabled: true
+    print-request-params: true
+    print-response: true
+    print-headers: true
+    max-length: 2000
+    slow-request-threshold: 3000

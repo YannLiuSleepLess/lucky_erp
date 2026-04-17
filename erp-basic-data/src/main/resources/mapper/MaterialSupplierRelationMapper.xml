@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.basic.infrastructure.mapper.MaterialSupplierRelationMapper">
+
+    <!-- 根据物料ID查询供应商关系列表 -->
+    <select id="selectByMaterialId" resultType="com.erp.basic.infrastructure.po.MaterialSupplierRelationPO">
+        SELECT *
+        FROM material_supplier_relation
+        WHERE material_id = #{materialId}
+        ORDER BY is_default DESC, create_time ASC
+    </select>
+
+    <!-- 根据物料ID删除所有供应商关系 -->
+    <delete id="deleteByMaterialId">
+        DELETE
+        FROM material_supplier_relation
+        WHERE material_id = #{materialId}
+    </delete>
+
+</mapper>

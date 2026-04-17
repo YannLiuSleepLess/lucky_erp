@@ -1,0 +1,47 @@
+# Knife4j / SpringDoc OpenAPI 配置
+springdoc:
+  # 是否启用 OpenAPI 文档
+  enabled: true
+  
+  api-docs:
+    # 是否启用 api-docs 端点
+    enabled: true
+    # api-docs 访问路径
+    path: /v3/api-docs
+  
+  swagger-ui:
+    # Swagger UI 访问路径
+    path: /swagger-ui.html
+    # 默认展开所有接口
+    try-it-out-enabled: true
+    # 支持认证信息持久化
+    persist-authorization: true
+  
+  # Knife4j 增强配置
+  knife4j:
+    # 是否启用 Knife4j 增强功能
+    enable: true
+    # 生产环境关闭文档
+    production: false
+    # 自定义文档配置
+    setting:
+      # 开启动态请求参数
+      enable-dynamic-parameter: true
+      # 开启 Markdown 缓存
+      enable-cache: false
+      # 显示 footer
+      enable-footer: false
+      # 显示 footer 自定义内容
+      enable-footer-custom: false
+      # 语言设置（中文）
+      language: zh-CN
+
+# 分组配置（可选，用于微服务聚合文档）
+#springdoc:
+#  group-configs:
+#    - group: 'auth'
+#      paths-to-match: '/api/auth/**'
+#      packages-to-scan: com.erp.auth.interfaces.controller
+#    - group: 'basic'
+#      paths-to-match: '/api/basic/**'
+#      packages-to-scan: com.erp.basic.interfaces.controller

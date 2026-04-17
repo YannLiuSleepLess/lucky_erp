@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # SkyWalking OAP Server (后端服务)
+  oap:
+    image: apache/skywalking-oap-server:9.6.0
+    container_name: skywalking-oap
+    restart: always
+    ports:
+      - "11800:11800"   # gRPC 端口（Agent 上报数据）
+      - "12800:12800"   # HTTP 端口（GraphQL API）
+    environment:
+      SW_STORAGE: elasticsearch
+      # 【重要】ES 容器名为 'es'，在 lucky-network 网络中
+      SW_STORAGE_ES_CLUSTER_NODES: es:9200
+      SW_TELEMETRY: prometheus
+      # 【优化】增加 JVM 内存
+      JAVA_OPTS: "-Xms1g -Xmx1g -XX:+UseG1GC"
+      # 【优化】配置数据保留策略（天）
+      SW_CORE_RECORD_DATA_TTL: 3
+      SW_CORE_METRICS_DATA_TTL: 3
+      # 【优化】降低采样率，减少性能开销
+      SW_AGENT_SAMPLE_N_PER_3_SECS: 100
+      # 【优化】禁用不必要的插件
+      SW_PLUGIN_SPRINGMVC_COLLECT_HTTP_PARAMS: false
+      SW_PLUGIN_MYSQL_TRACE_SQL_PARAMETERS: false
+    networks:
+      - lucky-network  # 连接到 ES 所在网络
+
+  # SkyWalking UI (前端界面)
+  ui:
+    image: apache/skywalking-ui:9.6.0
+    container_name: skywalking-ui
+    restart: always
+    ports:
+      - "8088:8080"  # UI 访问端口（避免与网关冲突）
+    environment:
+      SW_OAP_ADDRESS: http://oap:12800
+    depends_on:
+      - oap
+    networks:
+      - lucky-network
+
+# 【说明】已移除 ES 服务，复用现有的 Elasticsearch
+# ES 容器信息：
+#   - 容器名: es
+#   - 网络: lucky-network
+#   - 地址: es:9200 (Docker 网络内部)
+
+networks:
+  lucky-network:
+    external: true
+    name: lucky-network

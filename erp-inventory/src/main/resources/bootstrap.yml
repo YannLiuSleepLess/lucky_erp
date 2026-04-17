@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: erp-inventory
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 192.168.137.129:8848
+        namespace: erp-dev
+      config:
+        server-addr: 192.168.137.129:8848
+        namespace: erp-dev
+        file-extension: yml
