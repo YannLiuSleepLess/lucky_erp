@@ -1,4 +1,4 @@
-# SOLO-ERP Cloud
+# lucky_erp Cloud
 
 <div align="center">
 
@@ -17,7 +17,7 @@
 
 ## 📖 项目简介
 
-SOLO-ERP Cloud 是一个采用 **领域驱动设计（DDD）** 架构的微服务 ERP 系统，涵盖采购、销售、库存、财务等核心业务模块。项目采用云原生技术栈，实现了多租户隔离、RBAC
+lucky_erp Cloud 是一个采用 **领域驱动设计（DDD）** 架构的微服务 ERP 系统，涵盖采购、销售、库存、财务等核心业务模块。项目采用云原生技术栈，实现了多租户隔离、RBAC
 权限控制、分布式事务等 enterprise-level 特性。
 
 ### ✨ 核心特性
@@ -78,7 +78,7 @@ SOLO-ERP Cloud 是一个采用 **领域驱动设计（DDD）** 架构的微服�
 | **链路追踪**   | Apache SkyWalking 9.x               |
 | **认证授权**   | Spring Security + JWT (jjwt)        |
 | **文档**     | Knife4j (OpenAPI 3)                 |
-| **工具库**    | Lombok, MapStruct, Hutool           |
+| **工具库**    | Lombok, MapStruct           |
 
 ---
 
@@ -120,27 +120,21 @@ erp_backend/
 #### 1. 克隆项目
 
 ```bash
-git clone https://github.com/your-username/SOLO-ERP_Cloud.git
-cd SOLO-ERP_Cloud/erp_backend
+git clone https://github.com/YannLiuSleepLess/lucky_erp.git
+cd lucky_erp/erp_backend
 ```
 
 #### 2. 初始化数据库
 
-```bash
-# 创建数据库
-psql -U postgres -c "CREATE DATABASE erp_auth_center;"
-psql -U postgres -c "CREATE DATABASE erp_purchase;"
-# ... 其他数据库
+- [create_databases](docs/sql/create_databases.sql) - 各微服务建库脚本
 
-# 执行建表脚本
-psql -U postgres -d erp_auth_center -f docs/sql/auth_schema.sql
-```
+- [erp_auth.sql](docs/sql/erp_auth.sql) - 权限中心建表脚本
 
+- [docs/sql](docs/sql) - SQL脚本文件夹
 #### 3. 启动中间件
 
 ```bash
-# 使用 Docker Compose 启动 Nacos、PostgreSQL、Redis、RabbitMQ
-docker-compose up -d
+请自行部署
 ```
 
 #### 4. 编译并启动服务
