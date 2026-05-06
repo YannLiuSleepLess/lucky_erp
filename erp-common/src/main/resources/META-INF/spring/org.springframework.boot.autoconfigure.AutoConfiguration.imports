@@ -1,2 +1,3 @@
 com.erp.common.log.config.LogAutoConfiguration
 com.erp.common.exception.ExceptionAutoConfiguration
+com.erp.common.redis.config.RedisAutoConfiguration

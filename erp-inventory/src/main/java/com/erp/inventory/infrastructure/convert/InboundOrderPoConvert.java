@@ -17,7 +17,15 @@ public interface InboundOrderPoConvert {
 
     @Mappings({
             @Mapping(target = "items", ignore = true),
-            @Mapping(target = "inboundInfo", expression = "java(new InboundInfo(inboundOrderPO.getInboundNo(), inboundOrderPO.getInboundDate(), inboundOrderPO.getPurchaseOrderId(), inboundOrderPO.getPurchaseOrderNo(), inboundOrderPO.getWarehouseId(), inboundOrderPO.getWarehouseName(), inboundOrderPO.getTotalAmount(), inboundOrderPO.getStatus(), inboundOrderPO.getRemark()))")
+            @Mapping(source = "inboundNo", target = "inboundInfo.inboundNo"),
+            @Mapping(source = "inboundDate", target = "inboundInfo.inboundDate"),
+            @Mapping(source = "purchaseOrderId", target = "inboundInfo.purchaseOrderId"),
+            @Mapping(source = "purchaseOrderNo", target = "inboundInfo.purchaseOrderNo"),
+            @Mapping(source = "warehouseId", target = "inboundInfo.warehouseId"),
+            @Mapping(source = "warehouseName", target = "inboundInfo.warehouseName"),
+            @Mapping(source = "totalAmount", target = "inboundInfo.totalAmount"),
+            @Mapping(source = "status", target = "inboundInfo.status"),
+            @Mapping(source = "remark", target = "inboundInfo.remark")
     })
     InboundOrder inboundOrderPOToEntity(InboundOrderPO inboundOrderPO);
 
@@ -58,7 +66,12 @@ public interface InboundOrderPoConvert {
     }
 
     @Mappings({
-            @Mapping(target = "inboundItemInfo", expression = "java(new InboundItemInfo(inboundOrderItemPO.getMaterialId(), inboundOrderItemPO.getInboundQuantity(), inboundOrderItemPO.getActualUnitPrice(), inboundOrderItemPO.getSubtotal(), inboundOrderItemPO.getBatchNo(), inboundOrderItemPO.getLocationNo()))")
+            @Mapping(source = "materialId", target = "inboundItemInfo.materialId"),
+            @Mapping(source = "inboundQuantity", target = "inboundItemInfo.inboundQuantity"),
+            @Mapping(source = "actualUnitPrice", target = "inboundItemInfo.actualUnitPrice"),
+            @Mapping(source = "subtotal", target = "inboundItemInfo.subtotal"),
+            @Mapping(source = "batchNo", target = "inboundItemInfo.batchNo"),
+            @Mapping(source = "locationNo", target = "inboundItemInfo.locationNo")
     })
     InboundOrderItem inboundOrderItemPOToEntity(InboundOrderItemPO inboundOrderItemPO);
 

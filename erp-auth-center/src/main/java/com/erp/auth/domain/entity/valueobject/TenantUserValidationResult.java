@@ -48,9 +48,9 @@ public class TenantUserValidationResult {
     private Integer tenantStatus;
 
     /**
-     * 用户角色编码列表（逗号分隔）
+     * 用户权限标识列表（逗号分隔）
      */
-    private String roleCodes;
+    private String permissionFlags;
 
     /**
      * 验证是否通过

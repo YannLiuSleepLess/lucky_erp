@@ -1,7 +1,7 @@
 package com.erp.basic.application.assembler;
 
-import com.erp.basic.application.dto.CustomerReqDTO;
-import com.erp.basic.application.dto.CustomerRespDTO;
+import com.erp.basic.domain.dto.CustomerReqDTO;
+import com.erp.basic.domain.dto.CustomerRespDTO;
 import com.erp.basic.domain.entity.Customer;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

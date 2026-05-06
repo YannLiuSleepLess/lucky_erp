@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,30 +35,30 @@ public class InventoryCheck implements Serializable {
 
     public void confirm() {
         if (checkInfo != null) {
-            this.checkInfo = new CheckInfo(
-                    checkInfo.getCheckNo(),
-                    checkInfo.getCheckDate(),
-                    checkInfo.getWarehouseId(),
-                    InventoryCheckStatusConstant.STATUS_CONFIRMED,
-                    checkInfo.getRemark()
-            );
+            this.checkInfo = CheckInfo.builder()
+                    .checkNo(checkInfo.getCheckNo())
+                    .checkDate(LocalDateTime.now())  // 确认时记录盘点时间
+                    .warehouseId(checkInfo.getWarehouseId())
+                    .status(InventoryCheckStatusConstant.STATUS_CONFIRMED)
+                    .remark(checkInfo.getRemark())
+                    .build();
         }
     }
 
     public void cancel() {
         if (checkInfo != null) {
-            this.checkInfo = new CheckInfo(
-                    checkInfo.getCheckNo(),
-                    checkInfo.getCheckDate(),
-                    checkInfo.getWarehouseId(),
-                    InventoryCheckStatusConstant.STATUS_CANCELLED,
-                    checkInfo.getRemark()
-            );
+            this.checkInfo = CheckInfo.builder()
+                    .checkNo(checkInfo.getCheckNo())
+                    .checkDate(checkInfo.getCheckDate())
+                    .warehouseId(checkInfo.getWarehouseId())
+                    .status(InventoryCheckStatusConstant.STATUS_CANCELLED)
+                    .remark(checkInfo.getRemark())
+                    .build();
         }
     }
 
     public boolean isConfirmable() {
-        if (checkInfo == null) {
+        if (checkInfo == null || checkInfo.getStatus() == null) {
             return false;
         }
         return checkInfo.getStatus() == InventoryCheckStatusConstant.STATUS_PENDING;

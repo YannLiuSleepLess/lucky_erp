@@ -1,7 +1,7 @@
 package com.erp.finance.application.assembler;
 
-import com.erp.finance.application.dto.AccountsReceivableDTO;
-import com.erp.finance.application.dto.CollectionRecordDTO;
+import com.erp.finance.domain.dto.AccountsReceivableDTO;
+import com.erp.finance.domain.dto.CollectionRecordDTO;
 import com.erp.finance.domain.entity.AccountsReceivable;
 import com.erp.finance.domain.entity.CollectionRecord;
 import com.erp.finance.domain.entity.valueObject.ReceivableInfo;
@@ -26,12 +26,16 @@ public interface AccountsReceivableAssembler {
 
     @Mapping(target = "receivableNo", source = "receivableInfo.receivableNo")
     @Mapping(target = "saleOrderId", source = "receivableInfo.saleOrderId")
+    @Mapping(target = "saleOrderNo", source = "receivableInfo.saleOrderNo")
     @Mapping(target = "customerId", source = "receivableInfo.customerId")
+    @Mapping(target = "customerName", source = "receivableInfo.customerName")
     @Mapping(target = "receivableAmount", source = "receivableInfo.receivableAmount")
     @Mapping(target = "collectedAmount", source = "receivableInfo.collectedAmount")
     @Mapping(target = "uncollectedAmount", source = "receivableInfo.uncollectedAmount")
     @Mapping(target = "dueDate", source = "receivableInfo.dueDate")
     @Mapping(target = "status", source = "receivableInfo.status")
+    @Mapping(target = "createTime", source = "createTime")
+    @Mapping(target = "updateTime", source = "updateTime")
     @Mapping(target = "collectionRecords", source = "collectionRecords", qualifiedByName = "toCollectionRecordDTOList")
     AccountsReceivableDTO toDTO(AccountsReceivable accountsReceivable);
 
@@ -45,6 +49,8 @@ public interface AccountsReceivableAssembler {
                 dto.getReceivableNo(),
                 dto.getSaleOrderId(),
                 dto.getCustomerId(),
+                dto.getCustomerName(),
+                dto.getSaleOrderNo(),
                 dto.getReceivableAmount(),
                 dto.getCollectedAmount(),
                 dto.getUncollectedAmount(),

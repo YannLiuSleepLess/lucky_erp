@@ -3,6 +3,7 @@ package com.erp.finance.domain.entity;
 import com.erp.finance.domain.entity.valueObject.PayableInfo;
 import lombok.Data;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,6 +25,16 @@ public class AccountsPayable {
      * 租户ID
      */
     private Long tenantId;
+
+    /**
+     * 创建时间
+     */
+    private LocalDateTime createTime;
+
+    /**
+     * 更新时间
+     */
+    private LocalDateTime updateTime;
 
     /**
      * 应付账款信息

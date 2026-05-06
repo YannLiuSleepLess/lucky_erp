@@ -1,6 +1,6 @@
 package com.erp.basic.application.assembler;
 
-import com.erp.basic.application.dto.WarehouseItemDTO;
+import com.erp.basic.domain.dto.WarehouseItemDTO;
 import com.erp.basic.domain.entity.Warehouse;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

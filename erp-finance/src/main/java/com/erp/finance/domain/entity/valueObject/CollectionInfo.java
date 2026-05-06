@@ -1,6 +1,8 @@
 package com.erp.finance.domain.entity.valueObject;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -13,6 +15,8 @@ import java.util.Date;
  * @since 1.0
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class CollectionInfo {
     /**
      * 收款编号
@@ -39,23 +43,5 @@ public class CollectionInfo {
      */
     private String remark;
 
-    public CollectionInfo() {
-    }
 
-    /**
-     * 构造收款信息对象
-     *
-     * @param collectionNo     收款编号
-     * @param collectionDate   收款日期
-     * @param collectionAmount 收款金额
-     * @param collectionMethod 收款方式
-     * @param remark           备注
-     */
-    public CollectionInfo(String collectionNo, Date collectionDate, BigDecimal collectionAmount, String collectionMethod, String remark) {
-        this.collectionNo = collectionNo;
-        this.collectionDate = collectionDate;
-        this.collectionAmount = collectionAmount;
-        this.collectionMethod = collectionMethod;
-        this.remark = remark;
-    }
 }

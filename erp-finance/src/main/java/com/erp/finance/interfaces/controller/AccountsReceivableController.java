@@ -3,11 +3,14 @@ package com.erp.finance.interfaces.controller;
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
 import com.erp.finance.application.assembler.AccountsReceivableAssembler;
-import com.erp.finance.application.dto.AccountsReceivableDTO;
-import com.erp.finance.application.dto.CollectionRecordDTO;
-import com.erp.finance.application.dto.req.AccountsReceivablePageQueryReqDTO;
-import com.erp.finance.application.dto.resp.AccountsReceivableItemDTO;
 import com.erp.finance.application.service.AccountsReceivableAppService;
+import com.erp.finance.domain.dto.AccountsReceivableDTO;
+import com.erp.finance.domain.dto.CollectionRecordDTO;
+import com.erp.finance.domain.dto.req.AccountsReceivablePageQueryReqDTO;
+import com.erp.finance.domain.dto.req.CollectionRecordPageQueryReqDTO;
+import com.erp.finance.domain.dto.resp.AccountsReceivableItemDTO;
+import com.erp.finance.domain.dto.resp.AccountsReceivableStatisticsDTO;
+import com.erp.finance.domain.dto.resp.CollectionRecordItemDTO;
 import com.erp.finance.domain.entity.AccountsReceivable;
 import com.erp.finance.domain.entity.CollectionRecord;
 import io.swagger.v3.oas.annotations.Operation;
@@ -142,5 +145,34 @@ public class AccountsReceivableController {
     @PostMapping("/page")
     public R<PageResult<AccountsReceivableItemDTO>> pageQuery(@Valid @RequestBody AccountsReceivablePageQueryReqDTO queryReqDTO) {
         return R.ok(accountsReceivableAppService.pageQuery(queryReqDTO));
+    }
+
+    /**
+     * 分页查询收款记录
+     * <p>
+     * 支持按收款单号（模糊查询）、客户ID、收款方式、收款日期组合条件查询
+     * </p>
+     *
+     * @param queryReqDTO 分页查询请求参数
+     * @return 收款记录分页结果
+     */
+    @Operation(summary = "分页查询收款记录", description = "支持按收款单号（模糊）、客户ID、收款方式、收款日期组合条件查询")
+    @PostMapping("/collection-record/page")
+    public R<PageResult<CollectionRecordItemDTO>> pageQueryCollectionRecords(@Valid @RequestBody CollectionRecordPageQueryReqDTO queryReqDTO) {
+        return R.ok(accountsReceivableAppService.pageQueryCollectionRecords(queryReqDTO));
+    }
+
+    /**
+     * 获取应收账款统计数据
+     * <p>
+     * 统计应收总额、本月新增应收总额、已收总额、本月收款总额、未收总额、未收占比、逾期总额
+     * </p>
+     *
+     * @return 应收账款统计数据
+     */
+    @Operation(summary = "获取应收账款统计数据", description = "统计应收总额、本月新增、已收总额、本月收款、未收总额、未收占比、逾期总额共7个字段")
+    @GetMapping("/statistics")
+    public R<AccountsReceivableStatisticsDTO> getStatistics() {
+        return R.ok(accountsReceivableAppService.getStatistics());
     }
 }

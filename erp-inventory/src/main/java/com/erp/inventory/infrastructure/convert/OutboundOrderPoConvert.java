@@ -17,7 +17,15 @@ public interface OutboundOrderPoConvert {
 
     @Mappings({
             @Mapping(target = "items", ignore = true),
-            @Mapping(target = "outboundInfo", expression = "java(new OutboundInfo(outboundOrderPO.getOutboundNo(), outboundOrderPO.getOutboundDate(), outboundOrderPO.getSaleOrderId(), outboundOrderPO.getWarehouseId(), outboundOrderPO.getTotalAmount(), outboundOrderPO.getStatus(), outboundOrderPO.getRemark()))")
+            @Mapping(target = "outboundInfo.outboundNo", source = "outboundNo"),
+            @Mapping(target = "outboundInfo.outboundDate", source = "outboundDate"),
+            @Mapping(target = "outboundInfo.saleOrderId", source = "saleOrderId"),
+            @Mapping(target = "outboundInfo.saleOrderNo", source = "saleOrderNo"),
+            @Mapping(target = "outboundInfo.warehouseId", source = "warehouseId"),
+            @Mapping(target = "outboundInfo.warehouseName", source = "warehouseName"),
+            @Mapping(target = "outboundInfo.totalAmount", source = "totalAmount"),
+            @Mapping(target = "outboundInfo.status", source = "status"),
+            @Mapping(target = "outboundInfo.remark", source = "remark")
     })
     OutboundOrder outboundOrderPOToEntity(OutboundOrderPO outboundOrderPO);
 
@@ -36,7 +44,9 @@ public interface OutboundOrderPoConvert {
             @Mapping(target = "outboundNo", source = "outboundInfo.outboundNo"),
             @Mapping(target = "outboundDate", source = "outboundInfo.outboundDate"),
             @Mapping(target = "saleOrderId", source = "outboundInfo.saleOrderId"),
+            @Mapping(target = "saleOrderNo", source = "outboundInfo.saleOrderNo"),
             @Mapping(target = "warehouseId", source = "outboundInfo.warehouseId"),
+            @Mapping(target = "warehouseName", source = "outboundInfo.warehouseName"),
             @Mapping(target = "status", source = "outboundInfo.status"),
             @Mapping(target = "totalAmount", source = "outboundInfo.totalAmount"),
             @Mapping(target = "remark", source = "outboundInfo.remark")
@@ -56,7 +66,12 @@ public interface OutboundOrderPoConvert {
     }
 
     @Mappings({
-            @Mapping(target = "outboundItemInfo", expression = "java(new OutboundItemInfo(outboundOrderItemPO.getMaterialId(), outboundOrderItemPO.getOutboundQuantity(), outboundOrderItemPO.getUnitPrice(), outboundOrderItemPO.getSubtotal(), outboundOrderItemPO.getBatchNo(), outboundOrderItemPO.getLocationNo()))")
+            @Mapping(target = "outboundItemInfo.materialId", source = "materialId"),
+            @Mapping(target = "outboundItemInfo.outboundQuantity", source = "outboundQuantity"),
+            @Mapping(target = "outboundItemInfo.unitPrice", source = "unitPrice"),
+            @Mapping(target = "outboundItemInfo.subtotal", source = "subtotal"),
+            @Mapping(target = "outboundItemInfo.batchNo", source = "batchNo"),
+            @Mapping(target = "outboundItemInfo.locationNo", source = "locationNo")
     })
     OutboundOrderItem outboundOrderItemPOToEntity(OutboundOrderItemPO outboundOrderItemPO);
 

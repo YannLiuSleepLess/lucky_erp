@@ -1,10 +1,10 @@
--- dev.customer definition
+-- prod.customer definition
 
 -- Drop table
 
--- DROP TABLE customer;
+-- DROP TABLE prod.customer;
 
-CREATE TABLE customer
+CREATE TABLE prod.customer
 (
     id                         int8           NOT NULL,
     tenant_id                  int8           NOT NULL,
@@ -29,13 +29,13 @@ CREATE TABLE customer
 );
 
 
--- dev.domain_event_outbox definition
+-- prod.domain_event_outbox definition
 
 -- Drop table
 
--- DROP TABLE domain_event_outbox;
+-- DROP TABLE prod.domain_event_outbox;
 
-CREATE TABLE domain_event_outbox
+CREATE TABLE prod.domain_event_outbox
 (
     id             int8                    NOT NULL,
     tenant_id      int8                    NOT NULL,
@@ -57,18 +57,18 @@ CREATE TABLE domain_event_outbox
     CONSTRAINT domain_event_outbox_event_id_key UNIQUE (event_id),
     CONSTRAINT domain_event_outbox_pkey PRIMARY KEY (id)
 );
-CREATE INDEX idx_outbox_create_time ON dev.domain_event_outbox USING btree (create_time);
-CREATE INDEX idx_outbox_status ON dev.domain_event_outbox USING btree (status);
-CREATE INDEX idx_outbox_tenant ON dev.domain_event_outbox USING btree (tenant_id, status);
+CREATE INDEX idx_outbox_create_time ON prod.domain_event_outbox USING btree (create_time);
+CREATE INDEX idx_outbox_status ON prod.domain_event_outbox USING btree (status);
+CREATE INDEX idx_outbox_tenant ON prod.domain_event_outbox USING btree (tenant_id, status);
 
 
--- dev.material definition
+-- prod.material definition
 
 -- Drop table
 
--- DROP TABLE material;
+-- DROP TABLE prod.material;
 
-CREATE TABLE material
+CREATE TABLE prod.material
 (
     id                       int8           NOT NULL,
     tenant_id                int8           NOT NULL,
@@ -92,13 +92,13 @@ CREATE TABLE material
 );
 
 
--- dev.material_supplier_relation definition
+-- prod.material_supplier_relation definition
 
 -- Drop table
 
--- DROP TABLE material_supplier_relation;
+-- DROP TABLE prod.material_supplier_relation;
 
-CREATE TABLE material_supplier_relation
+CREATE TABLE prod.material_supplier_relation
 (
     id            int8           NOT NULL,
     tenant_id     int8           NOT NULL,
@@ -116,17 +116,17 @@ CREATE TABLE material_supplier_relation
     CONSTRAINT material_supplier_relation_pkey PRIMARY KEY (id),
     CONSTRAINT uk_material_supplier UNIQUE (material_id, supplier_id)
 );
-CREATE INDEX idx_material_supplier_material_id ON dev.material_supplier_relation USING btree (material_id);
-CREATE INDEX idx_material_supplier_supplier_id ON dev.material_supplier_relation USING btree (supplier_id);
+CREATE INDEX idx_material_supplier_material_id ON prod.material_supplier_relation USING btree (material_id);
+CREATE INDEX idx_material_supplier_supplier_id ON prod.material_supplier_relation USING btree (supplier_id);
 
 
--- dev.supplier definition
+-- prod.supplier definition
 
 -- Drop table
 
--- DROP TABLE supplier;
+-- DROP TABLE prod.supplier;
 
-CREATE TABLE supplier
+CREATE TABLE prod.supplier
 (
     id                         int8           NOT NULL,
     tenant_id                  int8           NOT NULL,
@@ -152,13 +152,13 @@ CREATE TABLE supplier
 );
 
 
--- dev.warehouse definition
+-- prod.warehouse definition
 
 -- Drop table
 
--- DROP TABLE warehouse;
+-- DROP TABLE prod.warehouse;
 
-CREATE TABLE warehouse
+CREATE TABLE prod.warehouse
 (
     id                       int8           NOT NULL,
     tenant_id                int8           NOT NULL,

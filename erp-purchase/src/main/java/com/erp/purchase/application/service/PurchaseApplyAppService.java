@@ -5,15 +5,16 @@ import com.erp.common.exception.BusinessException;
 import com.erp.common.result.PageResult;
 import com.erp.common.utils.BusinessNoGenerator;
 import com.erp.purchase.application.assembler.PurchaseApplyConvert;
-import com.erp.purchase.application.dto.*;
-import com.erp.purchase.application.dto.req.PurchaseApplyPageQueryReqDTO;
+import com.erp.purchase.constant.PurchaseApplyExecutionStatusConstant;
 import com.erp.purchase.constant.PurchaseApplyStatusConstant;
+import com.erp.purchase.domain.dto.*;
+import com.erp.purchase.domain.dto.req.PurchaseApplyPageQueryReqDTO;
 import com.erp.purchase.domain.entity.PurchaseApply;
 import com.erp.purchase.domain.entity.PurchaseApplyItem;
 import com.erp.purchase.domain.entity.PurchaseOrder;
 import com.erp.purchase.domain.entity.valueobject.ApplyInfo;
+import com.erp.purchase.domain.repository.BasicDataRepository;
 import com.erp.purchase.domain.repository.PurchaseApplyRepository;
-import com.erp.purchase.domain.service.MaterialSupplierDomainService;
 import com.erp.purchase.domain.service.PurchaseApplyToOrderService;
 import com.erp.purchase.exception.PurchaseErrorCodeEnum;
 import com.erp.purchase.infrastructure.convert.PurchaseApplyPageConvert;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -39,8 +41,7 @@ public class PurchaseApplyAppService {
     private final PurchaseApplyRepository purchaseApplyRepository;
     private final PurchaseApplyToOrderService purchaseApplyToOrderService;
     private final BusinessNoGenerator businessNoGenerator;
-    private final PurchasePriceService purchasePriceService;
-    private final MaterialSupplierDomainService materialSupplierDomainService;
+    private final BasicDataRepository basicDataRepository;
 
     /**
      * 创建采购申请
@@ -134,9 +135,12 @@ public class PurchaseApplyAppService {
         );
         existingApply.updateApplyInfo(newInfo);
 
-        // 更新明细项（使用Update DTO的转换方法）
-        List<PurchaseApplyItem> items =
-                PurchaseApplyConvert.INSTANCE.convertApplyItemListFromUpdate(reqDTO.getItems());
+        // 更新明细项：先转换DTO为实体，然后设置到聚合根
+        List<PurchaseApplyItem> items = new ArrayList<>();
+        for (var itemDTO : reqDTO.getItems()) {
+            PurchaseApplyItem item = PurchaseApplyConvert.INSTANCE.purchaseApplyItemUpdateReqDTOToEntity(itemDTO);
+            items.add(item);
+        }
         existingApply.setItems(items);
 
         purchaseApplyRepository.update(existingApply);
@@ -148,16 +152,24 @@ public class PurchaseApplyAppService {
      * @param items 明细项列表
      * @return 总金额
      */
-    private BigDecimal calculateTotalAmount(List<com.erp.purchase.application.dto.PurchaseApplyItemCreateReqDTO> items) {
+    private BigDecimal calculateTotalAmount(List<PurchaseApplyItemCreateReqDTO> items) {
         if (items == null || items.isEmpty()) {
             return BigDecimal.ZERO;
         }
 
-        List<BigDecimal> subtotals = items.stream()
-                .map(item -> purchasePriceService.calculateSubtotal(item.getMaterialId(), item.getApplyQuantity()))
-                .collect(Collectors.toList());
-
-        return purchasePriceService.calculateTotalAmount(subtotals);
+        return items.stream()
+                .map(item -> {
+                    // 通过领域服务获取默认供应商ID
+                    Long supplierId = basicDataRepository.getDefaultSupplierId(item.getMaterialId());
+                    // 通过领域服务获取供应价格
+                    BigDecimal unitPrice = supplierId != null
+                            ? basicDataRepository.getSupplyPrice(item.getMaterialId(), supplierId)
+                            : BigDecimal.ZERO;
+                    // 应用层计算小计
+                    BigDecimal quantity = item.getApplyQuantity() != null ? item.getApplyQuantity() : BigDecimal.ZERO;
+                    return (unitPrice != null ? unitPrice : BigDecimal.ZERO).multiply(quantity);
+                })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /**
@@ -166,16 +178,24 @@ public class PurchaseApplyAppService {
      * @param items 明细项列表
      * @return 总金额
      */
-    private BigDecimal calculateTotalAmountFromUpdate(List<com.erp.purchase.application.dto.PurchaseApplyItemUpdateReqDTO> items) {
+    private BigDecimal calculateTotalAmountFromUpdate(List<PurchaseApplyItemUpdateReqDTO> items) {
         if (items == null || items.isEmpty()) {
             return BigDecimal.ZERO;
         }
 
-        List<BigDecimal> subtotals = items.stream()
-                .map(item -> purchasePriceService.calculateSubtotal(item.getMaterialId(), item.getApplyQuantity()))
-                .collect(Collectors.toList());
-
-        return purchasePriceService.calculateTotalAmount(subtotals);
+        return items.stream()
+                .map(item -> {
+                    // 通过领域服务获取默认供应商ID
+                    Long supplierId = basicDataRepository.getDefaultSupplierId(item.getMaterialId());
+                    // 通过领域服务获取供应价格
+                    BigDecimal unitPrice = supplierId != null
+                            ? basicDataRepository.getSupplyPrice(item.getMaterialId(), supplierId)
+                            : BigDecimal.ZERO;
+                    // 应用层计算小计
+                    BigDecimal quantity = item.getApplyQuantity() != null ? item.getApplyQuantity() : BigDecimal.ZERO;
+                    return (unitPrice != null ? unitPrice : BigDecimal.ZERO).multiply(quantity);
+                })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /**
@@ -217,12 +237,12 @@ public class PurchaseApplyAppService {
                     .distinct()
                     .collect(Collectors.toList());
 
-            Map<Long, MaterialSupplierDomainService.MaterialInfo> materialMap =
-                    materialSupplierDomainService.batchQueryMaterials(materialIds);
+            Map<Long, MaterialInfoDTO> materialMap =
+                    basicDataRepository.batchQueryMaterials(materialIds);
 
             // 填充物料信息
             for (PurchaseApplyItemRespDTO itemDTO : respDTO.getItems()) {
-                MaterialSupplierDomainService.MaterialInfo material = materialMap.get(itemDTO.getMaterialId());
+                MaterialInfoDTO material = materialMap.get(itemDTO.getMaterialId());
                 if (material != null) {
                     itemDTO.setMaterialCode(material.getMaterialCode());
                     itemDTO.setMaterialName(material.getMaterialName());
@@ -289,11 +309,20 @@ public class PurchaseApplyAppService {
             throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_APPLY_NOT_FOUND);
         }
         purchaseApply.audit();
+        // 初始化执行状态为未开始
+        purchaseApply.setExecutionStatus(PurchaseApplyExecutionStatusConstant.NOT_STARTED);
         purchaseApplyRepository.update(purchaseApply);
 
-        // 审核通过后,自动拆单生成采购订单
-        List<PurchaseOrder> orders = purchaseApplyToOrderService.convertToOrders(id);
-        // TODO: 可以发送事件通知采购员有新订单待审批
+        // 应用层批量查询供应商信息（用于填充订单冗余字段）
+        List<Long> materialIds = purchaseApply.getItems().stream()
+                .map(item -> item.getApplyItemInfo().getMaterialId())
+                .distinct()
+                .collect(Collectors.toList());
+
+        // ✅ 优化：使用批量查询接口，一次性获取所有物料的默认供应信息
+        Map<Long, DefaultSupplierInfoDTO> materialSupplierMap = basicDataRepository.batchGetDefaultSupplierInfo(materialIds);
+        // 审核通过后,自动拆单生成采购订单（传递供应商信息）
+        List<PurchaseOrder> orders = purchaseApplyToOrderService.convertToOrders(id, materialSupplierMap);
     }
 
     /**

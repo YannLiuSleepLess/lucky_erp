@@ -9,12 +9,18 @@ import com.erp.sale.domain.entity.SaleOrder;
  */
 public interface SaleOrderAuditDomainService {
     /**
-     * 审核订单
+     * 审核通过订单
      *
      * @param saleOrder 销售订单
-     * @param approved  是否通过
      */
-    void auditOrder(SaleOrder saleOrder, boolean approved);
+    void approveOrder(SaleOrder saleOrder);
+
+    /**
+     * 审核拒绝订单
+     *
+     * @param saleOrder 销售订单
+     */
+    void rejectOrder(SaleOrder saleOrder);
 
     /**
      * 验证订单状态

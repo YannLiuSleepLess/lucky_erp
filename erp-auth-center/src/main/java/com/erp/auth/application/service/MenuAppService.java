@@ -1,7 +1,7 @@
 package com.erp.auth.application.service;
 
 import com.erp.auth.application.assembler.MenuConvert;
-import com.erp.auth.application.dto.MenuDTO;
+import com.erp.auth.domain.dto.MenuDTO;
 import com.erp.auth.domain.entity.Menu;
 import com.erp.auth.domain.repository.MenuRepository;
 import lombok.RequiredArgsConstructor;
@@ -72,17 +72,6 @@ public class MenuAppService {
      */
     public List<MenuDTO> findAll() {
         List<Menu> menus = menuRepository.findAll();
-        return menus.stream().map(MenuConvert.INSTANCE::menuToDTO).collect(Collectors.toList());
-    }
-
-    /**
-     * 根据租户ID查询菜单列表
-     *
-     * @param tenantId 租户ID
-     * @return 菜单数据传输对象列表
-     */
-    public List<MenuDTO> findByTenantId(Long tenantId) {
-        List<Menu> menus = menuRepository.findByTenantId(tenantId);
         return menus.stream().map(MenuConvert.INSTANCE::menuToDTO).collect(Collectors.toList());
     }
 }

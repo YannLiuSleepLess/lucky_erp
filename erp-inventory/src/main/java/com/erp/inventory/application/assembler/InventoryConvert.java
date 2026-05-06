@@ -1,9 +1,8 @@
 package com.erp.inventory.application.assembler;
 
-import com.erp.inventory.application.dto.InventoryReqDTO;
-import com.erp.inventory.application.dto.InventoryRespDTO;
+import com.erp.inventory.domain.dto.InventoryReqDTO;
+import com.erp.inventory.domain.dto.InventoryRespDTO;
 import com.erp.inventory.domain.entity.Inventory;
-import com.erp.inventory.domain.entity.valueobject.InventoryInfo;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
@@ -15,7 +14,13 @@ public interface InventoryConvert {
 
     @Mappings({
             @Mapping(target = "tenantId", source = "tenantId"),
-            @Mapping(target = "inventoryInfo", expression = "java(buildInventoryInfo(inventoryReqDTO))")
+            @Mapping(source = "materialId", target = "inventoryInfo.materialId"),
+            @Mapping(source = "warehouseId", target = "inventoryInfo.warehouseId"),
+            @Mapping(source = "currentQuantity", target = "inventoryInfo.currentQuantity"),
+            @Mapping(source = "safetyStock", target = "inventoryInfo.safetyStock"),
+            @Mapping(source = "stockStatus", target = "inventoryInfo.inventoryStatus"),
+            @Mapping(target = "inventoryInfo.batchNo", ignore = true),
+            @Mapping(target = "inventoryInfo.locationNo", ignore = true)
     })
     Inventory inventoryReqDTOToEntityConvert(InventoryReqDTO inventoryReqDTO);
 
@@ -28,19 +33,4 @@ public interface InventoryConvert {
             @Mapping(target = "stockStatus", source = "inventoryInfo.inventoryStatus")
     })
     InventoryRespDTO inventoryToDTO(Inventory inventory);
-
-    default InventoryInfo buildInventoryInfo(InventoryReqDTO dto) {
-        if (dto == null) {
-            return null;
-        }
-        return new InventoryInfo(
-                dto.getMaterialId(),
-                dto.getWarehouseId(),
-                dto.getCurrentQuantity(),
-                dto.getSafetyStock(),
-                dto.getStockStatus(),
-                null,
-                null
-        );
-    }
 }

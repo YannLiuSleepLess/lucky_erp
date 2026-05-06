@@ -1,10 +1,10 @@
 package com.erp.basic.interfaces.controller;
 
-import com.erp.basic.application.dto.WarehouseItemDTO;
-import com.erp.basic.application.dto.WarehouseReqDTO;
-import com.erp.basic.application.dto.WarehouseRespDTO;
-import com.erp.basic.application.dto.req.WarehousePageQueryReqDTO;
 import com.erp.basic.application.service.WarehouseAppService;
+import com.erp.basic.domain.dto.WarehouseItemDTO;
+import com.erp.basic.domain.dto.WarehouseReqDTO;
+import com.erp.basic.domain.dto.WarehouseRespDTO;
+import com.erp.basic.domain.dto.req.WarehousePageQueryReqDTO;
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
 import io.swagger.v3.oas.annotations.Operation;
@@ -121,5 +121,32 @@ public class WarehouseController {
             @Parameter(description = "仓库ID列表", required = true) @RequestParam("warehouseIds") List<Long> warehouseIds) {
         Map<Long, WarehouseAppService.WarehouseInfoDTO> result = warehouseAppService.batchQueryWarehouses(warehouseIds);
         return R.ok(result);
+    }
+
+    /**
+     * 根据关键字搜索仓库
+     * 当关键字为空时返回最新20条仓库，传关键字时在仓库名称和仓库编码中模糊匹配（最多20条）
+     *
+     * @param keyword 搜索关键字
+     * @return 仓库列表
+     */
+    @Operation(summary = "关键字搜索仓库", description = "关键字为空时返回最新20条仓库，传关键字时在仓库名称和仓库编码中模糊匹配（最多20条）")
+    @GetMapping("/search")
+    public R<List<WarehouseItemDTO>> searchByKeyword(@Parameter(description = "搜索关键字") @RequestParam(value = "keyword", required = false) String keyword) {
+        List<WarehouseItemDTO> list = warehouseAppService.searchByKeyword(keyword);
+        return R.ok(list);
+    }
+
+    /**
+     * 查询仓库名称（供其他服务调用）
+     *
+     * @param warehouseId 仓库ID
+     * @return 仓库名称
+     */
+    @Operation(summary = "查询仓库名称", description = "根据仓库ID查询仓库名称，仅返回启用状态的仓库")
+    @GetMapping("/name")
+    public R<String> getWarehouseName(@Parameter(description = "仓库ID", required = true) @RequestParam("warehouseId") Long warehouseId) {
+        String warehouseName = warehouseAppService.getWarehouseName(warehouseId);
+        return R.ok(warehouseName);
     }
 }

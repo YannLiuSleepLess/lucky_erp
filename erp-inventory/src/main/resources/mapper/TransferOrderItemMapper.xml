@@ -6,7 +6,7 @@
         SELECT *
         FROM transfer_order_item
         WHERE transfer_order_id = #{transferOrderId}
-          AND is_deleted = 0
+          AND deleted = 0
     </select>
 
 </mapper>

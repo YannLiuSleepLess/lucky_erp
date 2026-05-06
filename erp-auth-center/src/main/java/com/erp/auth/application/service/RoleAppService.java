@@ -2,15 +2,15 @@ package com.erp.auth.application.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.erp.auth.application.assembler.RoleConvert;
-import com.erp.auth.application.dto.RoleDTO;
-import com.erp.auth.application.dto.req.RolePageQueryReqDTO;
+import com.erp.auth.domain.dto.RoleDTO;
+import com.erp.auth.domain.dto.req.RolePageQueryReqDTO;
 import com.erp.auth.domain.entity.Role;
 import com.erp.auth.domain.repository.RoleRepository;
+import com.erp.auth.domain.repository.UserAuthCacheRepository;
 import com.erp.common.exception.BusinessException;
 import com.erp.common.result.PageResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 public class RoleAppService {
 
     private final RoleRepository roleRepository;
-    private final StringRedisTemplate redisTemplate;
+    private final UserAuthCacheRepository userAuthCacheRepository;
 
     /**
      * 保存角色信息
@@ -103,17 +103,6 @@ public class RoleAppService {
     }
 
     /**
-     * 根据租户ID查询角色列表
-     *
-     * @param tenantId 租户ID
-     * @return 角色数据传输对象列表
-     */
-    public List<RoleDTO> findByTenantId(Long tenantId) {
-        List<Role> roles = roleRepository.findByTenantId(tenantId);
-        return roles.stream().map(RoleConvert.INSTANCE::roleToDTO).collect(Collectors.toList());
-    }
-
-    /**
      * 为角色分配菜单权限
      *
      * @param roleId  角色ID
@@ -157,9 +146,7 @@ public class RoleAppService {
      * 清除指定用户的权限缓存
      */
     private void clearUserAuthCache(Long userId) {
-        String pattern = "auth:user:roles:" + userId + ":*";
-        redisTemplate.delete(redisTemplate.keys(pattern));
-        log.info("已清除用户权限缓存: userId={}", userId);
+        userAuthCacheRepository.clearUserPermissions(userId);
     }
 
     /**
@@ -183,5 +170,19 @@ public class RoleAppService {
                 (int) rolePage.getSize(),
                 roleDTOList
         );
+    }
+
+    /**
+     * 根据关键词模糊查询角色
+     * 关键词为空时返回最新20条角色，传关键词时在角色名称和角色编码中模糊匹配（最多20条）
+     *
+     * @param keyword 搜索关键词
+     * @return 角色列表
+     */
+    public List<RoleDTO> findByKeyword(String keyword) {
+        List<Role> roles = roleRepository.findByKeyword(keyword);
+        return roles.stream()
+                .map(RoleConvert.INSTANCE::roleToDTO)
+                .collect(Collectors.toList());
     }
 }

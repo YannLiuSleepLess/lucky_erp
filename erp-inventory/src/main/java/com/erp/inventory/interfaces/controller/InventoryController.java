@@ -2,11 +2,13 @@ package com.erp.inventory.interfaces.controller;
 
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
-import com.erp.inventory.application.dto.InventoryReqDTO;
-import com.erp.inventory.application.dto.InventoryRespDTO;
-import com.erp.inventory.application.dto.req.InventoryPageQueryReqDTO;
-import com.erp.inventory.application.dto.resp.InventoryItemDTO;
 import com.erp.inventory.application.service.InventoryAppService;
+import com.erp.inventory.domain.dto.InventoryReqDTO;
+import com.erp.inventory.domain.dto.InventoryRespDTO;
+import com.erp.inventory.domain.dto.req.InventoryPageQueryReqDTO;
+import com.erp.inventory.domain.dto.req.InventoryQueryReqDTO;
+import com.erp.inventory.domain.dto.resp.InventoryItemDTO;
+import com.erp.inventory.domain.dto.resp.InventoryQueryRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -92,5 +94,20 @@ public class InventoryController {
     @PostMapping("/page")
     public R<PageResult<InventoryItemDTO>> pageQuery(@Valid @RequestBody InventoryPageQueryReqDTO queryReqDTO) {
         return R.ok(inventoryAppService.pageQuery(queryReqDTO));
+    }
+
+    /**
+     * 根据仓库和物料关键字查询库存
+     * <p>
+     * 支持通过物料编码或名称模糊查询指定仓库的库存
+     * </p>
+     *
+     * @param queryReqDTO 查询请求参数
+     * @return 库存列表
+     */
+    @Operation(summary = "根据仓库和物料查询库存", description = "支持通过物料编码或名称模糊查询指定仓库的库存")
+    @PostMapping("/query")
+    public R<List<InventoryQueryRespDTO>> queryByWarehouseAndMaterial(@Valid @RequestBody InventoryQueryReqDTO queryReqDTO) {
+        return R.ok(inventoryAppService.queryByWarehouseAndMaterial(queryReqDTO));
     }
 }

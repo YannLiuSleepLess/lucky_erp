@@ -36,6 +36,11 @@ public class PurchaseApply implements Serializable {
     private ApplyInfo applyInfo;
 
     /**
+     * 执行状态（1：未开始，2：处理中，3：全部完成，4：部分拒绝，5：全部拒绝）
+     */
+    private Integer executionStatus;
+
+    /**
      * 申请明细列表
      */
     private List<PurchaseApplyItem> items = new ArrayList<>();

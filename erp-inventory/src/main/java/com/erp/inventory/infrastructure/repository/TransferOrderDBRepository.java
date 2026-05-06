@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.inventory.application.dto.req.TransferOrderPageQueryReqDTO;
+import com.erp.inventory.domain.dto.req.TransferOrderPageQueryReqDTO;
 import com.erp.inventory.domain.entity.TransferOrder;
 import com.erp.inventory.domain.repository.TransferOrderRepository;
 import com.erp.inventory.infrastructure.convert.TransferOrderPoConvert;
@@ -185,11 +185,10 @@ public class TransferOrderDBRepository implements TransferOrderRepository {
         // 执行分页查询
         IPage<TransferOrderPO> poPage = transferOrderMapper.selectPage(page, wrapper);
 
-        // 转换为领域实体分页对象
+        // 转换为领域实体分页对象（不加载明细项）
         Page<TransferOrder> transferOrderPage = new Page<>(poPage.getCurrent(), poPage.getSize(), poPage.getTotal());
         List<TransferOrder> transferOrderList = poPage.getRecords().stream()
-                .map(po -> TransferOrderPoConvert.INSTANCE.transferOrderPOToEntity(po,
-                        transferOrderItemMapper.selectByTransferOrderId(po.getId())))
+                .map(po -> TransferOrderPoConvert.INSTANCE.transferOrderPOToEntity(po))
                 .collect(Collectors.toList());
         transferOrderPage.setRecords(transferOrderList);
 

@@ -1,19 +1,16 @@
 package com.erp.sale.application.assembler;
 
-import com.erp.sale.application.dto.req.StockOutItemReqDTO;
-import com.erp.sale.application.dto.req.StockOutReqDTO;
-import com.erp.sale.application.dto.resp.StockOutItemRespDTO;
-import com.erp.sale.application.dto.resp.StockOutRespDTO;
+import com.erp.sale.domain.dto.req.StockOutItemReqDTO;
+import com.erp.sale.domain.dto.req.StockOutReqDTO;
+import com.erp.sale.domain.dto.resp.StockOutItemRespDTO;
+import com.erp.sale.domain.dto.resp.StockOutRespDTO;
 import com.erp.sale.domain.entity.StockOut;
 import com.erp.sale.domain.entity.StockOutItem;
-import com.erp.sale.domain.entity.valueobject.StockOutInfo;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
 import org.mapstruct.factory.Mappers;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -38,7 +35,17 @@ public interface StockOutAssembler {
      */
     @Mappings({
             @Mapping(target = "items", source = "items"),
-            @Mapping(target = "stockOutInfo", expression = "java(mapToStockOutInfo(reqDTO))")
+            @Mapping(target = "stockOutInfo.stockOutNo", source = "stockOutNo"),
+            @Mapping(target = "stockOutInfo.stockOutDate", source = "stockOutDate"),
+            @Mapping(target = "stockOutInfo.customerId", source = "customerId"),
+            @Mapping(target = "stockOutInfo.customerName", source = "customerName"),
+            @Mapping(target = "stockOutInfo.saleOrderId", source = "saleOrderId"),
+            @Mapping(target = "stockOutInfo.orderNo", source = "orderNo"),
+            @Mapping(target = "stockOutInfo.warehouseId", source = "warehouseId"),
+            @Mapping(target = "stockOutInfo.warehouseName", source = "warehouseName"),
+            @Mapping(target = "stockOutInfo.status", ignore = true),
+            @Mapping(target = "stockOutInfo.totalAmount", ignore = true),
+            @Mapping(target = "stockOutInfo.remark", source = "remark")
     })
     StockOut stockOutDTOToEntityConvert(StockOutReqDTO reqDTO);
 
@@ -52,11 +59,15 @@ public interface StockOutAssembler {
             @Mapping(target = "stockOutNo", source = "stockOutInfo.stockOutNo"),
             @Mapping(target = "stockOutDate", source = "stockOutInfo.stockOutDate"),
             @Mapping(target = "customerId", source = "stockOutInfo.customerId"),
+            @Mapping(target = "customerName", source = "stockOutInfo.customerName"),
             @Mapping(target = "saleOrderId", source = "stockOutInfo.saleOrderId"),
+            @Mapping(target = "orderNo", source = "stockOutInfo.orderNo"),
             @Mapping(target = "warehouseId", source = "stockOutInfo.warehouseId"),
+            @Mapping(target = "warehouseName", source = "stockOutInfo.warehouseName"),
             @Mapping(target = "status", source = "stockOutInfo.status"),
             @Mapping(target = "totalAmount", source = "stockOutInfo.totalAmount"),
             @Mapping(target = "remark", source = "stockOutInfo.remark"),
+            @Mapping(target = "createTime", source = "createTime"),
             @Mapping(target = "items", source = "items")
     })
     StockOutRespDTO stockOutToDTO(StockOut stockOut);
@@ -76,9 +87,6 @@ public interface StockOutAssembler {
      * @param itemReqDTO 出库项请求DTO
      * @return 出库项实体
      */
-    @Mappings({
-            @Mapping(target = "subtotal", expression = "java(itemReqDTO.getStockOutQuantity().multiply(itemReqDTO.getUnitPrice()))")
-    })
     StockOutItem stockOutItemDTOToEntityConvert(StockOutItemReqDTO itemReqDTO);
 
     /**
@@ -89,42 +97,5 @@ public interface StockOutAssembler {
      */
     StockOutItemRespDTO stockOutItemToDTO(StockOutItem item);
 
-    /**
-     * 将请求DTO映射为StockOutInfo值对象
-     *
-     * @param reqDTO 销售出库单请求DTO
-     * @return StockOutInfo值对象
-     */
-    default StockOutInfo mapToStockOutInfo(StockOutReqDTO reqDTO) {
-        if (reqDTO == null) {
-            return null;
-        }
-        BigDecimal totalAmount = calculateTotalAmount(reqDTO.getItems());
-        return new StockOutInfo(
-                reqDTO.getStockOutNo(),
-                reqDTO.getStockOutDate() != null ? reqDTO.getStockOutDate() : LocalDateTime.now(),
-                reqDTO.getCustomerId(),
-                reqDTO.getSaleOrderId(),
-                reqDTO.getWarehouseId(),
-                reqDTO.getStatus(),
-                totalAmount,
-                reqDTO.getRemark()
-        );
-    }
 
-    /**
-     * 计算出库单总金额
-     * <p>遍历所有出库项，累加各项的小计金额</p>
-     *
-     * @param items 出库项请求DTO列表
-     * @return 出库单总金额
-     */
-    default BigDecimal calculateTotalAmount(List<StockOutItemReqDTO> items) {
-        if (items == null || items.isEmpty()) {
-            return BigDecimal.ZERO;
-        }
-        return items.stream()
-                .map(item -> item.getStockOutQuantity().multiply(item.getUnitPrice()))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
 }

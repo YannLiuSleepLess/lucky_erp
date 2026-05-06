@@ -1,0 +1,78 @@
+package com.erp.inventory.domain.dto.resp;
+
+import lombok.Data;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/**
+ * 出库单项数据传输对象
+ * 用于分页查询返回的出库单列表项
+ *
+ * @author ERP Team
+ */
+@Data
+public class OutboundOrderItemDTO implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 出库单ID
+     */
+    private Long id;
+
+    /**
+     * 出库单号
+     */
+    private String outboundNo;
+
+    /**
+     * 出库日期
+     */
+    private LocalDateTime outboundDate;
+
+    /**
+     * 销售订单ID
+     */
+    private Long saleOrderId;
+
+    /**
+     * 销售订单编号（冗余字段）
+     */
+    private String saleOrderNo;
+
+    /**
+     * 仓库ID
+     */
+    private Long warehouseId;
+
+    /**
+     * 仓库名称（冗余字段）
+     */
+    private String warehouseName;
+
+    /**
+     * 总金额
+     */
+    private BigDecimal totalAmount;
+
+    /**
+     * 状态：1-待确认，2-已完成，3-已取消
+     */
+    private Integer status;
+
+    /**
+     * 备注
+     */
+    private String remark;
+
+    /**
+     * 创建时间
+     */
+    private LocalDateTime createTime;
+
+    /**
+     * 更新时间
+     */
+    private LocalDateTime updateTime;
+}

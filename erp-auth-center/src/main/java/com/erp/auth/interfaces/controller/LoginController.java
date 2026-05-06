@@ -1,8 +1,8 @@
 package com.erp.auth.interfaces.controller;
 
-import com.erp.auth.application.dto.LoginDTO;
 import com.erp.auth.application.service.LoginAppService;
 import com.erp.auth.application.service.TokenRefreshAppService;
+import com.erp.auth.domain.dto.LoginDTO;
 import com.erp.common.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

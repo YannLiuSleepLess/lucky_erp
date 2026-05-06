@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.inventory.application.dto.req.InventoryPageQueryReqDTO;
+import com.erp.inventory.domain.dto.req.InventoryPageQueryReqDTO;
 import com.erp.inventory.domain.entity.Inventory;
 import com.erp.inventory.domain.repository.InventoryRepository;
 import com.erp.inventory.infrastructure.convert.InventoryPoConvert;
@@ -159,6 +159,32 @@ public class InventoryDBRepository implements InventoryRepository {
         return inventoryPage;
     }
 
+    @Override
+    public List<Inventory> findByWarehouseIdAndMaterialKeyword(Long warehouseId, String materialKeyword) {
+        LambdaQueryWrapper<InventoryPO> wrapper = new LambdaQueryWrapper<>();
+
+        // 仓库ID精确匹配
+        wrapper.eq(InventoryPO::getWarehouseId, warehouseId);
+
+        // 物料关键字模糊查询（编码或名称）
+        if (StringUtils.hasText(materialKeyword)) {
+            wrapper.and(w -> w.like(InventoryPO::getMaterialCode, materialKeyword)
+                    .or()
+                    .like(InventoryPO::getMaterialName, materialKeyword));
+        }
+
+        // 租户隔离
+        wrapper.eq(InventoryPO::getTenantId, TenantContextHolder.getTenantId());
+
+        // 按创建时间倒序
+        wrapper.orderByDesc(InventoryPO::getCreateTime);
+
+        List<InventoryPO> inventoryPOs = inventoryMapper.selectList(wrapper);
+        return inventoryPOs.stream()
+                .map(InventoryPoConvert.INSTANCE::inventoryPOToEntity)
+                .collect(Collectors.toList());
+    }
+
     /**
      * 应用排序条件
      *
@@ -167,10 +193,13 @@ public class InventoryDBRepository implements InventoryRepository {
      * @param orderDirection 排序方向
      */
     private void applySorting(LambdaQueryWrapper<InventoryPO> wrapper, String orderBy, String orderDirection) {
-        // 默认按创建时间倒序
+        // 如果前端未指定排序，默认按仓库ID升序 + 更新时间倒序
         if (!StringUtils.hasText(orderBy)) {
-            orderBy = "createTime";
+            wrapper.orderByAsc(InventoryPO::getWarehouseId)
+                    .orderByDesc(InventoryPO::getUpdateTime);
+            return;
         }
+
         if (!StringUtils.hasText(orderDirection)) {
             orderDirection = "DESC";
         }

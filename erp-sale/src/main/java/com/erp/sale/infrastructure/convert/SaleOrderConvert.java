@@ -33,7 +33,13 @@ public interface SaleOrderConvert {
      */
     @Mappings({
             @Mapping(target = "items", ignore = true),
-            @Mapping(target = "orderInfo", expression = "java(mapToSaleOrderInfo(saleOrderPO))")
+            @Mapping(target = "orderInfo.orderNo", source = "orderNo"),
+            @Mapping(target = "orderInfo.saleDate", source = "saleDate"),
+            @Mapping(target = "orderInfo.customerId", source = "customerId"),
+            @Mapping(target = "orderInfo.customerName", source = "customerName"),
+            @Mapping(target = "orderInfo.totalAmount", source = "totalAmount"),
+            @Mapping(target = "orderInfo.status", source = "status"),
+            @Mapping(target = "orderInfo.remark", source = "remark")
     })
     SaleOrder saleOrderPOToEntity(SaleOrderPO saleOrderPO);
 
@@ -44,10 +50,6 @@ public interface SaleOrderConvert {
      * @param saleOrderItemPOs 订单项PO列表
      * @return 销售订单实体
      */
-    @Mappings({
-            @Mapping(target = "items", source = "items"),
-            @Mapping(target = "orderInfo", expression = "java(mapToSaleOrderInfo(saleOrderPO))")
-    })
     default SaleOrder saleOrderPOToEntity(SaleOrderPO saleOrderPO, List<SaleOrderItemPO> saleOrderItemPOs) {
         SaleOrder saleOrder = saleOrderPOToEntity(saleOrderPO);
         if (saleOrderItemPOs != null && !saleOrderItemPOs.isEmpty()) {
@@ -66,6 +68,7 @@ public interface SaleOrderConvert {
             @Mapping(target = "orderNo", source = "orderInfo.orderNo"),
             @Mapping(target = "saleDate", source = "orderInfo.saleDate"),
             @Mapping(target = "customerId", source = "orderInfo.customerId"),
+            @Mapping(target = "customerName", source = "orderInfo.customerName"),
             @Mapping(target = "totalAmount", source = "orderInfo.totalAmount"),
             @Mapping(target = "status", source = "orderInfo.status"),
             @Mapping(target = "remark", source = "orderInfo.remark")
@@ -135,6 +138,7 @@ public interface SaleOrderConvert {
                 saleOrderPO.getOrderNo(),
                 saleOrderPO.getSaleDate(),
                 saleOrderPO.getCustomerId(),
+                saleOrderPO.getCustomerName(),
                 saleOrderPO.getTotalAmount(),
                 saleOrderPO.getStatus(),
                 saleOrderPO.getRemark()

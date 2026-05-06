@@ -2,11 +2,11 @@ package com.erp.sale.interfaces.controller;
 
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
-import com.erp.sale.application.dto.req.SaleOrderPageQueryReqDTO;
-import com.erp.sale.application.dto.req.SaleOrderReqDTO;
-import com.erp.sale.application.dto.resp.SaleOrderItemDTO;
-import com.erp.sale.application.dto.resp.SaleOrderRespDTO;
 import com.erp.sale.application.service.SaleOrderAppService;
+import com.erp.sale.domain.dto.req.SaleOrderPageQueryReqDTO;
+import com.erp.sale.domain.dto.req.SaleOrderReqDTO;
+import com.erp.sale.domain.dto.resp.SaleOrderItemDTO;
+import com.erp.sale.domain.dto.resp.SaleOrderRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -110,18 +110,31 @@ public class SaleOrderController {
     }
 
     /**
-     * 审核销售订单
+     * 审核通过销售订单
      *
-     * @param id       订单ID
-     * @param approved 是否通过审核
+     * @param id 订单ID
      * @return 统一响应结果，包含销售订单响应DTO
      */
-    @Operation(summary = "审核销售订单", description = "对销售订单进行审核，通过或拒绝")
-    @PutMapping("/audit/{id}")
-    public R<SaleOrderRespDTO> auditOrder(
+    @Operation(summary = "审核通过销售订单", description = "对销售订单进行审核并通过，需指定出库仓库")
+    @PutMapping("/{id}/approve")
+    public R<SaleOrderRespDTO> approveOrder(
             @Parameter(description = "订单ID", required = true) @PathVariable Long id,
-            @Parameter(description = "是否通过审核：true-通过，false-拒绝", required = true) @RequestParam boolean approved) {
-        SaleOrderRespDTO respDTO = saleOrderAppService.auditOrder(id, approved);
+            @Parameter(description = "仓库ID", required = true) @RequestParam Long warehouseId) {
+        SaleOrderRespDTO respDTO = saleOrderAppService.approveOrder(id, warehouseId);
+        return R.ok(respDTO);
+    }
+
+    /**
+     * 审核拒绝销售订单
+     *
+     * @param id 订单ID
+     * @return 统一响应结果，包含销售订单响应DTO
+     */
+    @Operation(summary = "审核拒绝销售订单", description = "对销售订单进行审核并拒绝")
+    @PutMapping("/{id}/reject")
+    public R<SaleOrderRespDTO> rejectOrder(
+            @Parameter(description = "订单ID", required = true) @PathVariable Long id) {
+        SaleOrderRespDTO respDTO = saleOrderAppService.rejectOrder(id);
         return R.ok(respDTO);
     }
 

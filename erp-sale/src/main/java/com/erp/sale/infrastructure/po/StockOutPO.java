@@ -36,16 +36,34 @@ public class StockOutPO extends BaseEntity {
     private Long customerId;
 
     /**
+     * 客户名称（冗余字段）
+     */
+    @TableField("customer_name")
+    private String customerName;
+
+    /**
      * 销售订单ID
      */
     @TableField("sale_order_id")
     private Long saleOrderId;
 
     /**
+     * 销售订单编号（冗余字段）
+     */
+    @TableField("order_no")
+    private String orderNo;
+
+    /**
      * 仓库ID
      */
     @TableField("warehouse_id")
     private Long warehouseId;
+
+    /**
+     * 仓库名称（冗余字段）
+     */
+    @TableField("warehouse_name")
+    private String warehouseName;
 
     /**
      * 出库单状态

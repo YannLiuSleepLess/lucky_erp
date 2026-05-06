@@ -29,7 +29,17 @@ public interface StockInPoConvert {
      */
     @Mappings({
             @Mapping(target = "items", ignore = true),
-            @Mapping(target = "stockInInfo", expression = "java(new StockInInfo(stockInPO.getStockInNo(), stockInPO.getStockInDate(), stockInPO.getSupplierId(), stockInPO.getSupplierName(), stockInPO.getPurchaseOrderId(), stockInPO.getPurchaseOrderNo(), stockInPO.getWarehouseId(), stockInPO.getWarehouseName(), stockInPO.getStatus(), stockInPO.getTotalAmount(), stockInPO.getRemark()))")
+            @Mapping(target = "stockInInfo.stockInNo", source = "stockInNo"),
+            @Mapping(target = "stockInInfo.stockInDate", source = "stockInDate"),
+            @Mapping(target = "stockInInfo.supplierId", source = "supplierId"),
+            @Mapping(target = "stockInInfo.supplierName", source = "supplierName"),
+            @Mapping(target = "stockInInfo.purchaseOrderId", source = "purchaseOrderId"),
+            @Mapping(target = "stockInInfo.purchaseOrderNo", source = "purchaseOrderNo"),
+            @Mapping(target = "stockInInfo.warehouseId", source = "warehouseId"),
+            @Mapping(target = "stockInInfo.warehouseName", source = "warehouseName"),
+            @Mapping(target = "stockInInfo.status", source = "status"),
+            @Mapping(target = "stockInInfo.totalAmount", source = "totalAmount"),
+            @Mapping(target = "stockInInfo.remark", source = "remark")
     })
     StockIn stockInPOToEntity(StockInPO stockInPO);
 
@@ -103,7 +113,11 @@ public interface StockInPoConvert {
      * @return 采购入库单明细实体
      */
     @Mappings({
-            @Mapping(target = "stockInItemInfo", expression = "java(new StockInItemInfo(stockInItemPO.getMaterialId(), stockInItemPO.getStockInQuantity(), stockInItemPO.getUnitPrice(), stockInItemPO.getSubtotal(), stockInItemPO.getBatchNo()))")
+            @Mapping(target = "stockInItemInfo.materialId", source = "materialId"),
+            @Mapping(target = "stockInItemInfo.stockInQuantity", source = "stockInQuantity"),
+            @Mapping(target = "stockInItemInfo.unitPrice", source = "unitPrice"),
+            @Mapping(target = "stockInItemInfo.subtotal", source = "subtotal"),
+            @Mapping(target = "stockInItemInfo.batchNo", source = "batchNo")
     })
     StockInItem stockInItemPOToEntity(StockInItemPO stockInItemPO);
 

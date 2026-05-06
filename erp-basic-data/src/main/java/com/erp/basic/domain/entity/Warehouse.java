@@ -1,7 +1,7 @@
 package com.erp.basic.domain.entity;
 
-import com.erp.basic.constant.WarehouseConstant;
 import com.erp.basic.domain.entity.valueobject.WarehouseInfo;
+import com.erp.common.constant.CommonStatusConstant;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -30,11 +30,11 @@ public class Warehouse implements Serializable {
     }
 
     public void enable() {
-        this.status = WarehouseConstant.STATUS_ENABLED;
+        this.status = CommonStatusConstant.STATUS_ENABLED;
     }
 
     public void disable() {
-        this.status = WarehouseConstant.STATUS_DISABLED;
+        this.status = CommonStatusConstant.STATUS_DISABLED;
     }
 
     public void updateInfo(WarehouseInfo newInfo) {

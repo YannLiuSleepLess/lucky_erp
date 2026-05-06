@@ -12,15 +12,6 @@ import lombok.Getter;
 @Getter
 public enum InventoryErrorCodeEnum implements IErrorCode {
     /**
-     * 参数错误
-     */
-    PARAMETER_ERROR(1001, "参数错误"),
-    /**
-     * 资源不存在
-     */
-    RESOURCE_NOT_FOUND(1002, "资源不存在"),
-
-    /**
      * 库存ID不能为空
      */
     INVENTORY_ID_REQUIRED(8001, "库存ID不能为空"),
@@ -67,7 +58,11 @@ public enum InventoryErrorCodeEnum implements IErrorCode {
     /**
      * 盘点单不存在
      */
-    INVENTORY_CHECK_NOT_FOUND(8402, "盘点单不存在");
+    INVENTORY_CHECK_NOT_FOUND(8402, "盘点单不存在"),
+    /**
+     * 盘点单不能删除（只有待确认状态才能删除）
+     */
+    INVENTORY_CHECK_CANNOT_DELETE(8403, "盘点单已确认或已取消，不能删除");
 
     /**
      * 错误码

@@ -32,6 +32,11 @@ public class StockIn implements Serializable {
     private Long tenantId;
 
     /**
+     * 创建时间
+     */
+    private LocalDateTime createTime;
+
+    /**
      * 入库单信息值对象
      */
     private StockInInfo stockInInfo;
@@ -70,30 +75,8 @@ public class StockIn implements Serializable {
     }
 
     /**
-     * 确认入库
-     * <p>将入库单状态更新为已确认</p>
-     */
-    public void confirm() {
-        if (stockInInfo != null) {
-            this.stockInInfo = new StockInInfo(
-                    stockInInfo.getStockInNo(),
-                    stockInInfo.getStockInDate(),
-                    stockInInfo.getSupplierId(),
-                    stockInInfo.getSupplierName(),
-                    stockInInfo.getPurchaseOrderId(),
-                    stockInInfo.getPurchaseOrderNo(),
-                    stockInInfo.getWarehouseId(),
-                    stockInInfo.getWarehouseName(),
-                    StockInStatusConstant.STATUS_CONFIRMED,
-                    stockInInfo.getTotalAmount(),
-                    stockInInfo.getRemark()
-            );
-        }
-    }
-
-    /**
      * 完成入库
-     * <p>将入库单状态更新为已完成</p>
+     * <p>将入库单状态更新为已完成（库存确认后调用）</p>
      */
     public void complete() {
         if (stockInInfo != null) {

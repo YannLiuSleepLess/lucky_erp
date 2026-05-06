@@ -1,10 +1,10 @@
--- dev.dept definition
+-- prod.dept definition
 
 -- Drop table
 
--- DROP TABLE dept;
+-- DROP TABLE prod.dept;
 
-CREATE TABLE dept
+CREATE TABLE prod.dept
 (
     id          int8           NOT NULL,
     tenant_id   int8           NOT NULL,
@@ -21,13 +21,13 @@ CREATE TABLE dept
 );
 
 
--- dev.domain_event_outbox definition
+-- prod.domain_event_outbox definition
 
 -- Drop table
 
--- DROP TABLE domain_event_outbox;
+-- DROP TABLE prod.domain_event_outbox;
 
-CREATE TABLE domain_event_outbox
+CREATE TABLE prod.domain_event_outbox
 (
     id             int8                    NOT NULL,
     tenant_id      int8                    NOT NULL,
@@ -49,16 +49,16 @@ CREATE TABLE domain_event_outbox
     CONSTRAINT domain_event_outbox_event_id_key UNIQUE (event_id),
     CONSTRAINT domain_event_outbox_pkey PRIMARY KEY (id)
 );
-CREATE INDEX idx_outbox_create_time ON dev.domain_event_outbox USING btree (create_time);
+CREATE INDEX idx_outbox_create_time ON prod.domain_event_outbox USING btree (create_time);
 
 
--- dev.menu definition
+-- prod.menu definition
 
 -- Drop table
 
--- DROP TABLE menu;
+-- DROP TABLE prod.menu;
 
-CREATE TABLE menu
+CREATE TABLE prod.menu
 (
     id              int8           NOT NULL,
     tenant_id       int8           NOT NULL,
@@ -78,13 +78,13 @@ CREATE TABLE menu
 );
 
 
--- dev."role" definition
+-- prod."role" definition
 
 -- Drop table
 
--- DROP TABLE "role";
+-- DROP TABLE prod."role";
 
-CREATE TABLE "role"
+CREATE TABLE prod."role"
 (
     id              int8           NOT NULL,
     tenant_id       int8           NOT NULL,
@@ -102,13 +102,13 @@ CREATE TABLE "role"
 );
 
 
--- dev.tenant definition
+-- prod.tenant definition
 
 -- Drop table
 
--- DROP TABLE tenant;
+-- DROP TABLE prod.tenant;
 
-CREATE TABLE tenant
+CREATE TABLE prod.tenant
 (
     id               int8           NOT NULL,
     tenant_id        int8           NOT NULL,
@@ -127,13 +127,13 @@ CREATE TABLE tenant
 );
 
 
--- dev."user" definition
+-- prod."user" definition
 
 -- Drop table
 
--- DROP TABLE "user";
+-- DROP TABLE prod."user";
 
-CREATE TABLE "user"
+CREATE TABLE prod."user"
 (
     id           int8           NOT NULL,
     tenant_id    int8           NOT NULL,
@@ -153,15 +153,16 @@ CREATE TABLE "user"
     login_status int2 NULL,
     CONSTRAINT user_pkey PRIMARY KEY (id)
 );
+CREATE INDEX idx_user_account ON prod."user" USING btree (account);
 
 
--- dev.role_menu definition
+-- prod.role_menu definition
 
 -- Drop table
 
--- DROP TABLE role_menu;
+-- DROP TABLE prod.role_menu;
 
-CREATE TABLE role_menu
+CREATE TABLE prod.role_menu
 (
     id          int8           NOT NULL,
     tenant_id   int8           NOT NULL,
@@ -173,18 +174,19 @@ CREATE TABLE role_menu
     role_id     int8           NOT NULL,
     menu_id     int8           NOT NULL,
     CONSTRAINT role_menu_pkey PRIMARY KEY (id),
-    CONSTRAINT role_menu_menu_id_fkey FOREIGN KEY (menu_id) REFERENCES menu (id),
-    CONSTRAINT role_menu_role_id_fkey FOREIGN KEY (role_id) REFERENCES "role" (id)
+    CONSTRAINT role_menu_menu_id_fkey FOREIGN KEY (menu_id) REFERENCES prod.menu (id),
+    CONSTRAINT role_menu_role_id_fkey FOREIGN KEY (role_id) REFERENCES prod."role" (id)
 );
+CREATE INDEX idx_role_menu_role_id ON prod.role_menu USING btree (role_id);
 
 
--- dev.user_role definition
+-- prod.user_role definition
 
 -- Drop table
 
--- DROP TABLE user_role;
+-- DROP TABLE prod.user_role;
 
-CREATE TABLE user_role
+CREATE TABLE prod.user_role
 (
     id          int8           NOT NULL,
     tenant_id   int8           NOT NULL,
@@ -196,6 +198,7 @@ CREATE TABLE user_role
     user_id     int8           NOT NULL,
     role_id     int8           NOT NULL,
     CONSTRAINT user_role_pkey PRIMARY KEY (id),
-    CONSTRAINT user_role_role_id_fkey FOREIGN KEY (role_id) REFERENCES "role" (id),
-    CONSTRAINT user_role_user_id_fkey FOREIGN KEY (user_id) REFERENCES "user" (id)
+    CONSTRAINT user_role_role_id_fkey FOREIGN KEY (role_id) REFERENCES prod."role" (id),
+    CONSTRAINT user_role_user_id_fkey FOREIGN KEY (user_id) REFERENCES prod."user" (id)
 );
+CREATE INDEX idx_user_role_user_id ON prod.user_role USING btree (user_id);

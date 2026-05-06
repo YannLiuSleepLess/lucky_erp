@@ -17,7 +17,14 @@ public interface PurchaseOrderPoConvert {
 
     @Mappings({
             @Mapping(target = "items", ignore = true),
-            @Mapping(target = "orderInfo", expression = "java(new OrderInfo(purchaseOrderPO.getOrderNo(), purchaseOrderPO.getPurchaseDate(), purchaseOrderPO.getSupplierId(), purchaseOrderPO.getSupplierName(), purchaseOrderPO.getStatus(), purchaseOrderPO.getTotalAmount(), purchaseOrderPO.getRemark(), purchaseOrderPO.getSourceApplyId()))")
+            @Mapping(target = "orderInfo.orderNo", source = "orderNo"),
+            @Mapping(target = "orderInfo.purchaseDate", source = "purchaseDate"),
+            @Mapping(target = "orderInfo.supplierId", source = "supplierId"),
+            @Mapping(target = "orderInfo.supplierName", source = "supplierName"),
+            @Mapping(target = "orderInfo.status", source = "status"),
+            @Mapping(target = "orderInfo.totalAmount", source = "totalAmount"),
+            @Mapping(target = "orderInfo.remark", source = "remark"),
+            @Mapping(target = "orderInfo.sourceApplyId", source = "sourceApplyId")
     })
     PurchaseOrder purchaseOrderPOToEntity(PurchaseOrderPO purchaseOrderPO);
 
@@ -57,7 +64,10 @@ public interface PurchaseOrderPoConvert {
     }
 
     @Mappings({
-            @Mapping(target = "orderItemInfo", expression = "java(new OrderItemInfo(purchaseOrderItemPO.getMaterialId(), purchaseOrderItemPO.getQuantity(), purchaseOrderItemPO.getUnitPrice(), purchaseOrderItemPO.getSubtotal()))")
+            @Mapping(target = "orderItemInfo.materialId", source = "materialId"),
+            @Mapping(target = "orderItemInfo.quantity", source = "quantity"),
+            @Mapping(target = "orderItemInfo.unitPrice", source = "unitPrice"),
+            @Mapping(target = "orderItemInfo.subtotal", source = "subtotal")
     })
     PurchaseOrderItem purchaseOrderItemPOToEntity(PurchaseOrderItemPO purchaseOrderItemPO);
 

@@ -12,7 +12,17 @@ public interface InventoryPoConvert {
     InventoryPoConvert INSTANCE = Mappers.getMapper(InventoryPoConvert.class);
 
     @Mappings({
-            @Mapping(target = "inventoryInfo", expression = "java(new com.erp.inventory.domain.entity.valueobject.InventoryInfo(inventoryPO.getMaterialId(), inventoryPO.getWarehouseId(), inventoryPO.getCurrentQuantity(), inventoryPO.getSafetyStock(), inventoryPO.getInventoryStatus(), inventoryPO.getBatchNo(), inventoryPO.getLocationNo()))")
+            @Mapping(target = "inventoryInfo.materialId", source = "materialId"),
+            @Mapping(target = "inventoryInfo.warehouseId", source = "warehouseId"),
+            @Mapping(target = "inventoryInfo.currentQuantity", source = "currentQuantity"),
+            @Mapping(target = "inventoryInfo.safetyStock", source = "safetyStock"),
+            @Mapping(target = "inventoryInfo.inventoryStatus", source = "inventoryStatus"),
+            @Mapping(target = "inventoryInfo.batchNo", source = "batchNo"),
+            @Mapping(target = "inventoryInfo.locationNo", source = "locationNo"),
+            @Mapping(target = "inventoryInfo.materialCode", source = "materialCode"),
+            @Mapping(target = "inventoryInfo.materialName", source = "materialName"),
+            @Mapping(target = "inventoryInfo.warehouseCode", source = "warehouseCode"),
+            @Mapping(target = "inventoryInfo.warehouseName", source = "warehouseName")
     })
     Inventory inventoryPOToEntity(InventoryPO inventoryPO);
 
@@ -23,7 +33,11 @@ public interface InventoryPoConvert {
             @Mapping(target = "safetyStock", source = "inventoryInfo.safetyStock"),
             @Mapping(target = "inventoryStatus", source = "inventoryInfo.inventoryStatus"),
             @Mapping(target = "batchNo", source = "inventoryInfo.batchNo"),
-            @Mapping(target = "locationNo", source = "inventoryInfo.locationNo")
+            @Mapping(target = "locationNo", source = "inventoryInfo.locationNo"),
+            @Mapping(target = "materialCode", source = "inventoryInfo.materialCode"),
+            @Mapping(target = "materialName", source = "inventoryInfo.materialName"),
+            @Mapping(target = "warehouseCode", source = "inventoryInfo.warehouseCode"),
+            @Mapping(target = "warehouseName", source = "inventoryInfo.warehouseName")
     })
     InventoryPO inventoryToPO(Inventory inventory);
 }

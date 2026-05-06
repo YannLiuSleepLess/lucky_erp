@@ -33,14 +33,14 @@ public class FinanceEventListener {
 
     /**
      * 事件处理器映射表
-     * key: 事件类型
+     * key: 事件类型（使用类名）
      * value: 事件处理逻辑
      */
     private final Map<String, Consumer<Map<String, Object>>> eventHandlers = Map.of(
-            "PurchaseOrderAuditedEvent", this::handlePurchaseOrderAudited,
-            "SALE_ORDER_APPROVED", this::handleSaleOrderApproved,
-            "InboundConfirmedEvent", this::handleInboundConfirmed,
-            "OUTBOUND_ORDER_CONFIRMED", this::handleOutboundConfirmed
+            RabbitMQConstants.EVENT_PURCHASE_ORDER_AUDITED, this::handlePurchaseOrderAudited,
+            RabbitMQConstants.EVENT_SALE_ORDER_APPROVED, this::handleSaleOrderApproved,
+            RabbitMQConstants.EVENT_INBOUND_CONFIRMED, this::handleInboundConfirmed,
+            RabbitMQConstants.EVENT_OUTBOUND_CONFIRMED, this::handleOutboundConfirmed
     );
 
     /**
@@ -143,10 +143,16 @@ public class FinanceEventListener {
      */
     private void handleSaleOrderApproved(Map<String, Object> event) {
         Long saleOrderId = parseLongValue(event.get("saleOrderId"));
-        if (saleOrderId != null) {
-            accountsReceivableAppService.generateAccountsReceivable(saleOrderId);
+        String orderNo = (String) event.get("orderNo");
+        Long customerId = parseLongValue(event.get("customerId"));
+        String customerName = (String) event.get("customerName");
+        BigDecimal totalAmount = parseBigDecimalValue(event.get("totalAmount"));
+
+        if (saleOrderId != null && totalAmount != null) {
+            accountsReceivableAppService.generateAccountsReceivableFromEvent(
+                    saleOrderId, orderNo, customerId, customerName, totalAmount);
         } else {
-            log.warn("销售订单审核事件缺少saleOrderId字段");
+            log.warn("销售订单审核事件缺少必要字段: saleOrderId={}, totalAmount={}", saleOrderId, totalAmount);
         }
     }
 
@@ -170,8 +176,15 @@ public class FinanceEventListener {
      * 处理出库确认事件
      */
     private void handleOutboundConfirmed(Map<String, Object> event) {
-        log.info("收到出库单确认事件,可用于调整应收账款金额");
-        // TODO: 根据业务需求实现出库确认后的应收账款调整逻辑
+        Long saleOrderId = parseLongValue(event.get("saleOrderId"));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> items = (List<Map<String, Object>>) event.get("items");
+
+        if (saleOrderId != null && items != null && !items.isEmpty()) {
+            accountsReceivableAppService.adjustAccountsReceivableByOutbound(saleOrderId, items);
+        } else {
+            log.warn("出库确认事件缺少必要字段: saleOrderId={}, items={}", saleOrderId, items);
+        }
     }
 
     /**

@@ -1,6 +1,6 @@
 package com.erp.auth.application.assembler;
 
-import com.erp.auth.application.dto.RoleDTO;
+import com.erp.auth.domain.dto.RoleDTO;
 import com.erp.auth.domain.entity.Role;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -28,7 +28,6 @@ public interface RoleConvert {
     @Mapping(source = "roleCode", target = "roleInfo.roleCode")
     @Mapping(source = "roleName", target = "roleInfo.roleName")
     @Mapping(source = "roleDesc", target = "roleInfo.roleDesc")
-    @Mapping(source = "permissionFlag", target = "roleInfo.permissionFlag")
     @Mapping(source = "status", target = "status")
     @Mapping(source = "createTime", target = "createTime")
     Role roleDTOToEntityConvert(RoleDTO roleDTO);
@@ -42,7 +41,6 @@ public interface RoleConvert {
     @Mapping(source = "roleInfo.roleCode", target = "roleCode")
     @Mapping(source = "roleInfo.roleName", target = "roleName")
     @Mapping(source = "roleInfo.roleDesc", target = "roleDesc")
-    @Mapping(source = "roleInfo.permissionFlag", target = "permissionFlag")
     @Mapping(source = "status", target = "status")
     @Mapping(source = "createTime", target = "createTime")
     RoleDTO roleToDTO(Role role);

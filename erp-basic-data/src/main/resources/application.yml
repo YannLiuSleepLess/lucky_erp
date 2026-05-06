@@ -5,19 +5,19 @@ spring:
     name: erp-basic-data
   config:
     import:
+      - optional:nacos:erp-middleware.yml
       - optional:nacos:erp-basic-data.yml
   cloud:
     nacos:
       discovery:
         enabled: true
-        server-addr: 192.168.137.129:8848
-        namespace: erp-dev
+        server-addr: ${NACOS_SERVER_ADDR:192.168.137.129:8848}
+        namespace: erp-${spring.profiles.active:dev}
         service: erp-basic-data
-        # 配置Windows宿主机IP(VMnet8网卡IP),让虚拟机中的Nacos能正确路由到本机服务
-        ip: 192.168.137.1
+        # Nacos注册IP由环境变量NACOS_REGISTER_IP或对应Profile配置决定
       config:
-        server-addr: 192.168.137.129:8848
-        namespace: erp-dev
+        server-addr: ${NACOS_SERVER_ADDR:192.168.137.129:8848}
+        namespace: erp-${spring.profiles.active:dev}
         file-extension: yml
   mvc:
     throw-exception-if-no-handler-found: true

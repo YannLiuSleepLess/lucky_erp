@@ -3,15 +3,15 @@ package com.erp.basic.application.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.erp.basic.application.assembler.WarehouseConvert;
 import com.erp.basic.application.assembler.WarehousePageConvert;
-import com.erp.basic.application.dto.WarehouseItemDTO;
-import com.erp.basic.application.dto.WarehouseReqDTO;
-import com.erp.basic.application.dto.WarehouseRespDTO;
-import com.erp.basic.application.dto.req.WarehousePageQueryReqDTO;
-import com.erp.basic.constant.WarehouseConstant;
+import com.erp.basic.domain.dto.WarehouseItemDTO;
+import com.erp.basic.domain.dto.WarehouseReqDTO;
+import com.erp.basic.domain.dto.WarehouseRespDTO;
+import com.erp.basic.domain.dto.req.WarehousePageQueryReqDTO;
 import com.erp.basic.domain.entity.Warehouse;
 import com.erp.basic.domain.entity.valueobject.WarehouseInfo;
 import com.erp.basic.domain.repository.WarehouseRepository;
 import com.erp.basic.exception.BasicDataErrorCodeEnum;
+import com.erp.common.constant.CommonStatusConstant;
 import com.erp.common.exception.BusinessException;
 import com.erp.common.result.PageResult;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +39,7 @@ public class WarehouseAppService {
     @Transactional(rollbackFor = Exception.class)
     public void createWarehouse(WarehouseReqDTO reqDTO) {
         Warehouse warehouse = WarehouseConvert.INSTANCE.warehouseReqDTOToEntityConvert(reqDTO);
-        warehouse.setStatus(WarehouseConstant.STATUS_ENABLED);
+        warehouse.setStatus(CommonStatusConstant.STATUS_ENABLED);
         warehouseRepository.save(warehouse);
     }
 
@@ -185,6 +185,43 @@ public class WarehouseAppService {
             }
         }
         return result;
+    }
+
+    /**
+     * 查询仓库名称（供其他服务调用）
+     *
+     * @param warehouseId 仓库ID
+     * @return 仓库名称，未找到或已禁用则返回null
+     */
+    @Transactional(readOnly = true)
+    public String getWarehouseName(Long warehouseId) {
+        if (warehouseId == null) {
+            return null;
+        }
+        Warehouse warehouse = warehouseRepository.findById(warehouseId);
+        if (warehouse == null) {
+            return null;
+        }
+        // 只返回启用状态的仓库名称
+        if (warehouse.getStatus() != CommonStatusConstant.STATUS_ENABLED) {
+            return null;
+        }
+        return warehouse.getWarehouseInfo().getWarehouseName();
+    }
+
+    /**
+     * 根据关键字搜索仓库
+     * 当关键字为空时返回最新20条仓库，传关键字时在仓库名称和仓库编码中模糊匹配（最多20条）
+     *
+     * @param keyword 搜索关键字
+     * @return 仓库列表
+     */
+    @Transactional(readOnly = true)
+    public List<WarehouseItemDTO> searchByKeyword(String keyword) {
+        List<Warehouse> warehouses = warehouseRepository.searchByKeyword(keyword);
+        return warehouses.stream()
+                .map(WarehousePageConvert.INSTANCE::warehouseToItemDTO)
+                .collect(Collectors.toList());
     }
 
     /**

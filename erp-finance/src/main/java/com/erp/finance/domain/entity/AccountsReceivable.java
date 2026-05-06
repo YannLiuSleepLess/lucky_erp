@@ -3,6 +3,7 @@ package com.erp.finance.domain.entity;
 import com.erp.finance.domain.entity.valueObject.ReceivableInfo;
 import lombok.Data;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,6 +35,16 @@ public class AccountsReceivable {
      * 收款记录列表
      */
     private List<CollectionRecord> collectionRecords;
+
+    /**
+     * 创建时间
+     */
+    private LocalDateTime createTime;
+
+    /**
+     * 更新时间
+     */
+    private LocalDateTime updateTime;
 
     public AccountsReceivable() {
     }

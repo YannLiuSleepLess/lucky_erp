@@ -55,4 +55,21 @@ public class InventoryMQConfig {
                 .to(topicExchange)
                 .with(RabbitMQConstants.PURCHASE_ORDER_AUDITED_ROUTING_KEY);
     }
+
+    /**
+     * 绑定销售订单审核通过事件到库存队列
+     * 销售订单审核后通知库存模块创建出库单
+     * <p>使用主题交换机 + 精确路由键匹配</p>
+     *
+     * @param inventoryQueue 库存队列
+     * @param topicExchange  主题交换机
+     * @return 绑定关系
+     */
+    @Bean
+    public Binding saleOrderApprovedToInventoryBinding(@Qualifier("inventoryQueue") Queue inventoryQueue,
+                                                       TopicExchange topicExchange) {
+        return BindingBuilder.bind(inventoryQueue)
+                .to(topicExchange)
+                .with(RabbitMQConstants.SALE_ORDER_APPROVED_ROUTING_KEY);
+    }
 }

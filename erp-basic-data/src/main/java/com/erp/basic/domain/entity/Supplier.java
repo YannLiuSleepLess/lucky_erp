@@ -1,8 +1,8 @@
 package com.erp.basic.domain.entity;
 
-import com.erp.basic.constant.SupplierConstant;
 import com.erp.basic.domain.entity.valueobject.SupplierInfo;
 import com.erp.basic.exception.BasicDataErrorCodeEnum;
+import com.erp.common.constant.CommonStatusConstant;
 import com.erp.common.exception.BusinessException;
 import lombok.Getter;
 
@@ -32,27 +32,27 @@ public class Supplier implements Serializable {
         this.id = id;
         this.tenantId = tenantId;
         this.supplierInfo = supplierInfo;
-        this.status = status != null ? status : SupplierConstant.STATUS_ENABLED;
+        this.status = status != null ? status : CommonStatusConstant.STATUS_ENABLED;
     }
 
     /**
      * 启用供应商
      */
     public void enable() {
-        if (this.status != null && this.status == SupplierConstant.STATUS_ENABLED) {
+        if (this.status != null && this.status == CommonStatusConstant.STATUS_ENABLED) {
             throw new BusinessException(BasicDataErrorCodeEnum.SUPPLIER_ALREADY_ENABLED);
         }
-        this.status = SupplierConstant.STATUS_ENABLED;
+        this.status = CommonStatusConstant.STATUS_ENABLED;
     }
 
     /**
      * 禁用供应商
      */
     public void disable() {
-        if (this.status != null && this.status == SupplierConstant.STATUS_DISABLED) {
+        if (this.status != null && this.status == CommonStatusConstant.STATUS_DISABLED) {
             throw new BusinessException(BasicDataErrorCodeEnum.SUPPLIER_ALREADY_DISABLED);
         }
-        this.status = SupplierConstant.STATUS_DISABLED;
+        this.status = CommonStatusConstant.STATUS_DISABLED;
     }
 
     /**
@@ -73,6 +73,6 @@ public class Supplier implements Serializable {
      * @return true-有效, false-无效
      */
     public boolean isValid() {
-        return this.status != null && this.status == SupplierConstant.STATUS_ENABLED;
+        return this.status != null && this.status == CommonStatusConstant.STATUS_ENABLED;
     }
 }

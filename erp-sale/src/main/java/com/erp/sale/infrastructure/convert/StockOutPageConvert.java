@@ -1,6 +1,6 @@
 package com.erp.sale.infrastructure.convert;
 
-import com.erp.sale.application.dto.resp.StockOutItemDTO;
+import com.erp.sale.domain.dto.resp.StockOutItemDTO;
 import com.erp.sale.domain.entity.StockOut;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -32,11 +32,15 @@ public interface StockOutPageConvert {
             @Mapping(target = "stockOutNo", source = "stockOutInfo.stockOutNo"),
             @Mapping(target = "stockOutDate", source = "stockOutInfo.stockOutDate"),
             @Mapping(target = "customerId", source = "stockOutInfo.customerId"),
+            @Mapping(target = "customerName", source = "stockOutInfo.customerName"),
             @Mapping(target = "saleOrderId", source = "stockOutInfo.saleOrderId"),
+            @Mapping(target = "orderNo", source = "stockOutInfo.orderNo"),
             @Mapping(target = "warehouseId", source = "stockOutInfo.warehouseId"),
+            @Mapping(target = "warehouseName", source = "stockOutInfo.warehouseName"),
             @Mapping(target = "status", source = "stockOutInfo.status"),
             @Mapping(target = "totalAmount", source = "stockOutInfo.totalAmount"),
-            @Mapping(target = "remark", source = "stockOutInfo.remark")
+            @Mapping(target = "remark", source = "stockOutInfo.remark"),
+            @Mapping(target = "createTime", source = "createTime")
     })
     StockOutItemDTO stockOutToItemDTO(StockOut stockOut);
 

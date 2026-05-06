@@ -1,10 +1,10 @@
 package com.erp.finance.interfaces.controller;
 
 import com.erp.common.result.R;
-import com.erp.finance.application.dto.BalanceSheetDTO;
-import com.erp.finance.application.dto.CashFlowStatementDTO;
-import com.erp.finance.application.dto.ProfitStatementDTO;
 import com.erp.finance.application.service.FinancialReportAppService;
+import com.erp.finance.domain.dto.BalanceSheetDTO;
+import com.erp.finance.domain.dto.CashFlowStatementDTO;
+import com.erp.finance.domain.dto.ProfitStatementDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

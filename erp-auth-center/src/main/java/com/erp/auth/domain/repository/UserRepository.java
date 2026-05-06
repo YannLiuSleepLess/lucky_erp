@@ -1,7 +1,7 @@
 package com.erp.auth.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.auth.application.dto.req.UserPageQueryReqDTO;
+import com.erp.auth.domain.dto.req.UserPageQueryReqDTO;
 import com.erp.auth.domain.entity.User;
 
 import java.util.List;
@@ -22,6 +22,14 @@ public interface UserRepository {
     User save(User user);
 
     /**
+     * 分配用户角色（单角色模型）
+     *
+     * @param userId 用户ID
+     * @param roleId 角色ID
+     */
+    void assignRole(Long userId, Long roleId);
+
+    /**
      * 根据ID删除用户
      *
      * @param id 用户ID
@@ -35,6 +43,14 @@ public interface UserRepository {
      * @return 用户实体，不存在则返回null
      */
     User findById(Long id);
+
+    /**
+     * 查询用户的角色ID列表
+     *
+     * @param userId 用户ID
+     * @return 角色ID列表
+     */
+    List<Long> findRoleIdsByUserId(Long userId);
 
     /**
      * 根据账号查询用户

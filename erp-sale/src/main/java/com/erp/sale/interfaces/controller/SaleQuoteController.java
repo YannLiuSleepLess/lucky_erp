@@ -2,11 +2,11 @@ package com.erp.sale.interfaces.controller;
 
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
-import com.erp.sale.application.dto.req.SaleQuotePageQueryReqDTO;
-import com.erp.sale.application.dto.req.SaleQuoteReqDTO;
-import com.erp.sale.application.dto.resp.SaleQuoteItemDTO;
-import com.erp.sale.application.dto.resp.SaleQuoteRespDTO;
 import com.erp.sale.application.service.SaleQuoteAppService;
+import com.erp.sale.domain.dto.req.SaleQuotePageQueryReqDTO;
+import com.erp.sale.domain.dto.req.SaleQuoteReqDTO;
+import com.erp.sale.domain.dto.resp.SaleQuoteItemDTO;
+import com.erp.sale.domain.dto.resp.SaleQuoteRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -119,5 +119,18 @@ public class SaleQuoteController {
     @PostMapping("/page")
     public R<PageResult<SaleQuoteItemDTO>> pageQuery(@Valid @RequestBody SaleQuotePageQueryReqDTO queryReqDTO) {
         return R.ok(saleQuoteAppService.pageQuery(queryReqDTO));
+    }
+
+    /**
+     * 取消销售报价单
+     *
+     * @param id 报价单ID
+     * @return 统一响应结果
+     */
+    @Operation(summary = "取消销售报价单", description = "将草稿状态的报价单取消")
+    @PutMapping("/{id}/cancel")
+    public R<Void> cancelQuote(@Parameter(description = "报价单ID", required = true) @PathVariable Long id) {
+        saleQuoteAppService.cancelQuote(id);
+        return R.ok();
     }
 }

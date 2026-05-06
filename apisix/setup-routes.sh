@@ -22,7 +22,7 @@ echo ""
 # 0. 清理旧路由（避免重复和冲突）
 echo "[0/16] 清理可能存在的旧路由..."
 # 静默删除，忽略不存在的错误
-for route_id in auth-login auth-public; do
+for route_id in auth-login auth-public auth-captcha; do
   curl -s -X DELETE "${APISIX_ADMIN_URL}/routes/${route_id}" \
     -H "X-API-KEY: ${ADMIN_KEY}" > /dev/null 2>&1
 done
@@ -114,6 +114,20 @@ curl -X PUT "${APISIX_ADMIN_URL}/routes/auth-public" \
   -d '{
     "uri": "/api/auth/login",
     "methods": ["POST"],
+    "upstream_id": "auth-center",
+    "plugins": {
+      "cors": {}
+    }
+  }'
+echo ""
+
+# 7.1.1 验证码接口（不需要JWT认证）
+echo "[7.2/16] 创建验证码路由（无需JWT认证，用于登录页面）..."
+curl -X PUT "${APISIX_ADMIN_URL}/routes/auth-captcha" \
+  -H "X-API-KEY: ${ADMIN_KEY}" \
+  -d '{
+    "uri": "/api/auth/captcha",
+    "methods": ["GET"],
     "upstream_id": "auth-center",
     "plugins": {
       "cors": {}

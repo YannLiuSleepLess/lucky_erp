@@ -6,7 +6,7 @@
         SELECT *
         FROM inventory_check_item
         WHERE inventory_check_id = #{inventoryCheckId}
-          AND is_deleted = 0
+          AND deleted = 0
     </select>
 
 </mapper>

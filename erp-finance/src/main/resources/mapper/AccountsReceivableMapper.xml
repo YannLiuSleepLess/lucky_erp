@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.finance.infrastructure.mapper.AccountsReceivableMapper">
+
+    <!-- 应收账款统计结果映射 -->
+    <resultMap id="StatisticsResultMap" type="com.erp.finance.infrastructure.po.AccountsReceivableStatisticsPO">
+        <result column="total_receivable_amount" property="totalReceivableAmount"/>
+        <result column="monthly_new_receivable_amount" property="monthlyNewReceivableAmount"/>
+        <result column="total_collected_amount" property="totalCollectedAmount"/>
+        <result column="total_uncollected_amount" property="totalUncollectedAmount"/>
+        <result column="overdue_amount" property="overdueAmount"/>
+    </resultMap>
+
+    <!-- 统计应收账款各项指标（单次SQL查询） -->
+    <select id="getStatistics" resultMap="StatisticsResultMap">
+        SELECT
+            -- 应收总额
+            COALESCE(SUM(receivable_amount), 0)  AS total_receivable_amount,
+
+            -- 本月新增应收总额
+            COALESCE(SUM(
+                             CASE
+                                 WHEN create_time &gt;= #{startDate} AND create_time &lt;= #{endDate}
+                                     THEN receivable_amount
+                                 ELSE 0
+                                 END
+                     ), 0)                       AS monthly_new_receivable_amount,
+
+            -- 已收总额
+            COALESCE(SUM(collected_amount), 0)   AS total_collected_amount,
+
+            -- 未收总额
+            COALESCE(SUM(uncollected_amount), 0) AS total_uncollected_amount,
+
+            -- 逾期总额（到期日期已过且未完全收款）
+            COALESCE(SUM(
+                             CASE
+                                 WHEN due_date &lt; #{currentDate} AND uncollected_amount &gt; 0
+                                     THEN uncollected_amount
+                                 ELSE 0
+                                 END
+                     ), 0)                       AS overdue_amount
+
+        FROM accounts_receivable
+        WHERE tenant_id = #{tenantId}
+          AND deleted = 0
+    </select>
+
+</mapper>

@@ -1,9 +1,9 @@
 package com.erp.auth.interfaces.controller;
 
-import com.erp.auth.application.dto.DeptDTO;
-import com.erp.auth.application.dto.DeptItemDTO;
-import com.erp.auth.application.dto.req.DeptPageQueryReqDTO;
 import com.erp.auth.application.service.DeptAppService;
+import com.erp.auth.domain.dto.DeptDTO;
+import com.erp.auth.domain.dto.DeptItemDTO;
+import com.erp.auth.domain.dto.req.DeptPageQueryReqDTO;
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
 import io.swagger.v3.oas.annotations.Operation;

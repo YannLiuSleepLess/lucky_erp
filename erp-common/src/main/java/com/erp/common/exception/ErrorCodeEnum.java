@@ -71,13 +71,21 @@ public enum ErrorCodeEnum implements IErrorCode {
      */
     MQ_CONSUME_ERROR(4001, "消息队列消费失败"),
     /**
+     * MQ消息格式错误
+     */
+    MQ_MESSAGE_FORMAT_ERROR(4002, "MQ消息格式错误"),
+    /**
+     * MQ消息字段类型错误
+     */
+    MQ_MESSAGE_FIELD_TYPE_ERROR(4003, "MQ消息字段类型错误"),
+    /**
      * Redis操作失败
      */
-    REDIS_ERROR(4002, "Redis操作失败"),
+    REDIS_ERROR(4004, "Redis操作失败"),
     /**
      * 第三方API调用失败
      */
-    EXTERNAL_API_ERROR(4003, "第三方接口调用失败");
+    EXTERNAL_API_ERROR(4005, "第三方接口调用失败");
 
     /**
      * 错误码

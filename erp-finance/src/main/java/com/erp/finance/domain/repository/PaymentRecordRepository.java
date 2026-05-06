@@ -1,7 +1,7 @@
 package com.erp.finance.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.finance.application.dto.req.PaymentRecordPageQueryReqDTO;
+import com.erp.finance.domain.dto.req.PaymentRecordPageQueryReqDTO;
 import com.erp.finance.domain.entity.PaymentRecord;
 
 /**
@@ -20,4 +20,14 @@ public interface PaymentRecordRepository {
      * @return 付款记录分页数据
      */
     IPage<PaymentRecord> pageQuery(PaymentRecordPageQueryReqDTO queryReqDTO);
+
+    /**
+     * 统计本月付款总额
+     *
+     * @param tenantId  租户ID
+     * @param startDate 月开始日期
+     * @param endDate   月结束日期
+     * @return 本月付款总额
+     */
+    java.math.BigDecimal sumMonthlyPaymentAmount(Long tenantId, java.util.Date startDate, java.util.Date endDate);
 }

@@ -1,13 +1,18 @@
 package com.erp.sale.domain.service.impl;
 
+import com.erp.common.exception.BusinessException;
 import com.erp.common.utils.BusinessNoGenerator;
 import com.erp.sale.constant.SaleOrderStatusConstant;
+import com.erp.sale.constant.SaleQuoteStatusConstant;
 import com.erp.sale.domain.entity.SaleOrder;
 import com.erp.sale.domain.entity.SaleOrderItem;
 import com.erp.sale.domain.entity.SaleQuote;
 import com.erp.sale.domain.entity.SaleQuoteItem;
+import com.erp.sale.domain.entity.valueobject.SaleOrderInfo;
 import com.erp.sale.domain.service.QuoteToOrderDomainService;
+import com.erp.sale.exception.SaleErrorCodeEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -21,6 +26,7 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class QuoteToOrderDomainServiceImpl implements QuoteToOrderDomainService {
 
     private final BusinessNoGenerator businessNoGenerator;
@@ -28,15 +34,24 @@ public class QuoteToOrderDomainServiceImpl implements QuoteToOrderDomainService 
     @Override
     public SaleOrder convertQuoteToOrder(SaleQuote saleQuote) {
         validateQuoteStatus(saleQuote);
+
+        // 调试日志：检查报价信息
+        log.info("报价转订单 - 报价ID: {}, 客户ID: {}, 客户名称: {}, 状态: {}",
+                saleQuote.getId(),
+                saleQuote.getQuoteInfo().getCustomerId(),
+                saleQuote.getQuoteInfo().getCustomerName(),
+                saleQuote.getQuoteInfo().getStatus());
+
         SaleOrder saleOrder = new SaleOrder();
         saleOrder.setTenantId(saleQuote.getTenantId());
 
         // 创建订单信息值对象
         String orderNo = businessNoGenerator.generateSaleOrderNo();
-        var orderInfo = new com.erp.sale.domain.entity.valueobject.SaleOrderInfo(
+        var orderInfo = new SaleOrderInfo(
                 orderNo,
                 saleQuote.getQuoteInfo().getQuoteDate(),
                 saleQuote.getQuoteInfo().getCustomerId(),
+                saleQuote.getQuoteInfo().getCustomerName(),
                 BigDecimal.ZERO, // 稍后计算
                 SaleOrderStatusConstant.STATUS_PENDING, // 待审核
                 saleQuote.getQuoteInfo().getRemark()
@@ -59,10 +74,11 @@ public class QuoteToOrderDomainServiceImpl implements QuoteToOrderDomainService 
         }
 
         // 更新总金额（需要重新创建值对象）
-        var updatedOrderInfo = new com.erp.sale.domain.entity.valueobject.SaleOrderInfo(
+        var updatedOrderInfo = new SaleOrderInfo(
                 orderInfo.getOrderNo(),
                 orderInfo.getSaleDate(),
                 orderInfo.getCustomerId(),
+                orderInfo.getCustomerName(),
                 totalAmount,
                 orderInfo.getStatus(),
                 orderInfo.getRemark()
@@ -74,9 +90,12 @@ public class QuoteToOrderDomainServiceImpl implements QuoteToOrderDomainService 
 
     @Override
     public void validateQuoteStatus(SaleQuote saleQuote) {
-        // 注意：数据库表中没有status字段，此验证暂时注释
-        // if (saleQuote.getQuoteInfo().getStatus() != SaleQuoteStatusConstant.STATUS_CONFIRMED) { // 已确认
-        //     throw new IllegalArgumentException("报价单状态不是已确认，无法转换为订单");
-        // }
+        Integer status = saleQuote.getQuoteInfo().getStatus();
+        if (status == null) {
+            throw new BusinessException(SaleErrorCodeEnum.SALE_QUOTE_STATUS_INVALID_FOR_CONVERT);
+        }
+        if (status != SaleQuoteStatusConstant.STATUS_DRAFT) {
+            throw new BusinessException(SaleErrorCodeEnum.SALE_QUOTE_STATUS_INVALID_FOR_CONVERT);
+        }
     }
 }

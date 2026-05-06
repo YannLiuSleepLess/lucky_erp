@@ -4,20 +4,24 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.finance.application.dto.req.AccountsPayablePageQueryReqDTO;
+import com.erp.finance.domain.dto.req.AccountsPayablePageQueryReqDTO;
 import com.erp.finance.domain.entity.AccountsPayable;
 import com.erp.finance.domain.entity.PaymentRecord;
+import com.erp.finance.domain.entity.valueObject.AccountsPayableStatistics;
 import com.erp.finance.domain.repository.AccountsPayableRepository;
 import com.erp.finance.infrastructure.convert.AccountsPayablePoConvert;
+import com.erp.finance.infrastructure.convert.AccountsPayableStatisticsPoConvert;
 import com.erp.finance.infrastructure.convert.PaymentRecordPoConvert;
 import com.erp.finance.infrastructure.mapper.AccountsPayableMapper;
 import com.erp.finance.infrastructure.mapper.PaymentRecordMapper;
 import com.erp.finance.infrastructure.po.AccountsPayablePO;
+import com.erp.finance.infrastructure.po.AccountsPayableStatisticsPO;
 import com.erp.finance.infrastructure.po.PaymentRecordPO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -86,7 +90,7 @@ public class AccountsPayableDBRepository implements AccountsPayableRepository {
 
         AccountsPayable accountsPayable = AccountsPayablePoConvert.INSTANCE.toEntity(po);
         List<PaymentRecordPO> recordPOs = paymentRecordMapper.selectList(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<PaymentRecordPO>()
+                new LambdaQueryWrapper<PaymentRecordPO>()
                         .eq(PaymentRecordPO::getAccountsPayableId, id)
         );
 
@@ -103,7 +107,7 @@ public class AccountsPayableDBRepository implements AccountsPayableRepository {
     @Override
     public AccountsPayable findByPurchaseOrderId(Long purchaseOrderId, Long tenantId) {
         AccountsPayablePO po = accountsPayableMapper.selectOne(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AccountsPayablePO>()
+                new LambdaQueryWrapper<AccountsPayablePO>()
                         .eq(AccountsPayablePO::getPurchaseOrderId, purchaseOrderId)
                         .eq(AccountsPayablePO::getTenantId, tenantId)
         );
@@ -118,7 +122,7 @@ public class AccountsPayableDBRepository implements AccountsPayableRepository {
     @Override
     public List<AccountsPayable> findBySupplierId(Long supplierId, Long tenantId) {
         List<AccountsPayablePO> pos = accountsPayableMapper.selectList(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AccountsPayablePO>()
+                new LambdaQueryWrapper<AccountsPayablePO>()
                         .eq(AccountsPayablePO::getSupplierId, supplierId)
                         .eq(AccountsPayablePO::getTenantId, tenantId)
         );
@@ -131,7 +135,7 @@ public class AccountsPayableDBRepository implements AccountsPayableRepository {
     @Override
     public List<AccountsPayable> findByDueDate(Date dueDate, Long tenantId) {
         List<AccountsPayablePO> pos = accountsPayableMapper.selectList(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AccountsPayablePO>()
+                new LambdaQueryWrapper<AccountsPayablePO>()
                         .eq(AccountsPayablePO::getDueDate, dueDate)
                         .eq(AccountsPayablePO::getTenantId, tenantId)
         );
@@ -144,7 +148,7 @@ public class AccountsPayableDBRepository implements AccountsPayableRepository {
     @Override
     public List<AccountsPayable> findByTenantId(Long tenantId) {
         List<AccountsPayablePO> pos = accountsPayableMapper.selectList(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AccountsPayablePO>()
+                new LambdaQueryWrapper<AccountsPayablePO>()
                         .eq(AccountsPayablePO::getTenantId, tenantId)
         );
 
@@ -267,6 +271,25 @@ public class AccountsPayableDBRepository implements AccountsPayableRepository {
                 wrapper.orderByDesc(AccountsPayablePO::getCreateTime);
                 break;
         }
+    }
+
+    @Override
+    public AccountsPayableStatistics getStatistics(Long tenantId, Date startDate, Date endDate, Date currentDate) {
+        // 1. 调用Mapper执行SQL聚合查询
+        AccountsPayableStatisticsPO statisticsPO = accountsPayableMapper.getStatistics(tenantId, startDate, endDate, currentDate);
+
+        // 2. 处理null情况，返回默认值对象
+        if (statisticsPO == null) {
+            statisticsPO = new AccountsPayableStatisticsPO();
+            statisticsPO.setTotalPayableAmount(BigDecimal.ZERO);
+            statisticsPO.setMonthlyNewPayableAmount(BigDecimal.ZERO);
+            statisticsPO.setTotalPaidAmount(BigDecimal.ZERO);
+            statisticsPO.setTotalUnpaidAmount(BigDecimal.ZERO);
+            statisticsPO.setOverdueAmount(BigDecimal.ZERO);
+        }
+
+        // 3. 使用MapStruct转换为领域层值对象
+        return AccountsPayableStatisticsPoConvert.INSTANCE.toValueObject(statisticsPO);
     }
 
 }

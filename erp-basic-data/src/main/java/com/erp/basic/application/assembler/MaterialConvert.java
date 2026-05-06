@@ -1,7 +1,8 @@
 package com.erp.basic.application.assembler;
 
-import com.erp.basic.application.dto.MaterialReqDTO;
-import com.erp.basic.application.dto.MaterialRespDTO;
+import com.erp.basic.domain.dto.MaterialReqDTO;
+import com.erp.basic.domain.dto.MaterialRespDTO;
+import com.erp.basic.domain.dto.resp.MaterialSimpleRespDTO;
 import com.erp.basic.domain.entity.Material;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -44,5 +45,16 @@ public interface MaterialConvert {
     })
     MaterialRespDTO materialToDTO(Material material);
 
+    /**
+     * 物料实体转简化DTO（用于批量查询缓存）
+     */
+    @Mappings({
+            @Mapping(target = "id", source = "id"),
+            @Mapping(target = "materialName", source = "materialInfo.materialName"),
+            @Mapping(target = "materialCode", source = "materialInfo.materialCode"),
+            @Mapping(target = "spec", source = "materialInfo.spec"),
+            @Mapping(target = "unit", source = "materialInfo.unit")
+    })
+    MaterialSimpleRespDTO materialToSimpleDTO(Material material);
 
 }

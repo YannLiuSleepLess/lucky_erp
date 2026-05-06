@@ -1,5 +1,6 @@
 package com.erp.inventory.domain.entity;
 
+import com.erp.inventory.constant.InboundStatusConstant;
 import com.erp.inventory.domain.entity.valueobject.InboundInfo;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,6 +17,7 @@ public class InboundOrder implements Serializable {
 
     private Long id;
     private Long tenantId;
+    private LocalDateTime createTime;
     private InboundInfo inboundInfo;
     private List<InboundOrderItem> items = new ArrayList<>();
 
@@ -34,33 +36,33 @@ public class InboundOrder implements Serializable {
 
     public void confirm() {
         if (inboundInfo != null) {
-            this.inboundInfo = new InboundInfo(
-                    inboundInfo.getInboundNo(),
-                    LocalDateTime.now(), // 确认入库时填入入库日期
-                    inboundInfo.getPurchaseOrderId(),
-                    inboundInfo.getPurchaseOrderNo(),
-                    inboundInfo.getWarehouseId(),
-                    inboundInfo.getWarehouseName(),
-                    inboundInfo.getTotalAmount(),
-                    2,
-                    inboundInfo.getRemark()
-            );
+            this.inboundInfo = InboundInfo.builder()
+                    .inboundNo(inboundInfo.getInboundNo())
+                    .inboundDate(LocalDateTime.now())  // 确认时记录入库时间
+                    .purchaseOrderId(inboundInfo.getPurchaseOrderId())
+                    .purchaseOrderNo(inboundInfo.getPurchaseOrderNo())
+                    .warehouseId(inboundInfo.getWarehouseId())
+                    .warehouseName(inboundInfo.getWarehouseName())
+                    .totalAmount(inboundInfo.getTotalAmount())
+                    .status(InboundStatusConstant.STATUS_COMPLETED)
+                    .remark(inboundInfo.getRemark())
+                    .build();
         }
     }
 
     public void cancel() {
         if (inboundInfo != null) {
-            this.inboundInfo = new InboundInfo(
-                    inboundInfo.getInboundNo(),
-                    inboundInfo.getInboundDate(),
-                    inboundInfo.getPurchaseOrderId(),
-                    inboundInfo.getPurchaseOrderNo(),
-                    inboundInfo.getWarehouseId(),
-                    inboundInfo.getWarehouseName(),
-                    inboundInfo.getTotalAmount(),
-                    3,
-                    inboundInfo.getRemark()
-            );
+            this.inboundInfo = InboundInfo.builder()
+                    .inboundNo(inboundInfo.getInboundNo())
+                    .inboundDate(inboundInfo.getInboundDate())
+                    .purchaseOrderId(inboundInfo.getPurchaseOrderId())
+                    .purchaseOrderNo(inboundInfo.getPurchaseOrderNo())
+                    .warehouseId(inboundInfo.getWarehouseId())
+                    .warehouseName(inboundInfo.getWarehouseName())
+                    .totalAmount(inboundInfo.getTotalAmount())
+                    .status(InboundStatusConstant.STATUS_CANCELLED)
+                    .remark(inboundInfo.getRemark())
+                    .build();
         }
     }
 
@@ -68,7 +70,7 @@ public class InboundOrder implements Serializable {
         if (inboundInfo == null) {
             return false;
         }
-        return inboundInfo.getStatus() == 1;
+        return inboundInfo.getStatus() == InboundStatusConstant.STATUS_PENDING;
     }
 
     public void updateInboundInfo(InboundInfo newInfo) {

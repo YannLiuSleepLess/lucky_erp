@@ -89,4 +89,21 @@ public class FinanceMQConfig {
                 .to(topicExchange)
                 .with(RabbitMQConstants.PURCHASE_ORDER_AUDITED_ROUTING_KEY);
     }
+
+    /**
+     * 绑定销售订单审核通过事件到财务队列
+     * 销售订单审核后通知财务模块创建应收账款
+     * <p>使用主题交换机 + 精确路由键匹配</p>
+     *
+     * @param financeQueue  财务队列
+     * @param topicExchange 主题交换机
+     * @return 绑定关系
+     */
+    @Bean
+    public Binding saleOrderApprovedToFinanceBinding(@Qualifier("financeQueue") Queue financeQueue,
+                                                     TopicExchange topicExchange) {
+        return BindingBuilder.bind(financeQueue)
+                .to(topicExchange)
+                .with(RabbitMQConstants.SALE_ORDER_APPROVED_ROUTING_KEY);
+    }
 }

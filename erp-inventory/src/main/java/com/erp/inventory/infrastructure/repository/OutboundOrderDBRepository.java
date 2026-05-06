@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.inventory.application.dto.req.OutboundOrderPageQueryReqDTO;
+import com.erp.inventory.domain.dto.req.OutboundOrderPageQueryReqDTO;
 import com.erp.inventory.domain.entity.OutboundOrder;
 import com.erp.inventory.domain.repository.OutboundOrderRepository;
 import com.erp.inventory.infrastructure.convert.OutboundOrderPoConvert;
@@ -13,6 +13,7 @@ import com.erp.inventory.infrastructure.mapper.OutboundOrderMapper;
 import com.erp.inventory.infrastructure.po.OutboundOrderItemPO;
 import com.erp.inventory.infrastructure.po.OutboundOrderPO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
  * 出库单仓储实现
  * <p>基于MyBatis-Plus实现出库单数据的持久化操作</p>
  */
+@Slf4j
 @Repository
 @RequiredArgsConstructor
 public class OutboundOrderDBRepository implements OutboundOrderRepository {
@@ -35,6 +37,9 @@ public class OutboundOrderDBRepository implements OutboundOrderRepository {
     @Override
     public OutboundOrder save(OutboundOrder outboundOrder) {
         OutboundOrderPO outboundOrderPO = OutboundOrderPoConvert.INSTANCE.outboundOrderToPO(outboundOrder);
+        log.debug("转换后的OutboundOrderPO - totalAmount: {}, outboundInfo.totalAmount: {}",
+                outboundOrderPO.getTotalAmount(),
+                outboundOrder.getOutboundInfo() != null ? outboundOrder.getOutboundInfo().getTotalAmount() : null);
         if (outboundOrderPO.getId() == null) {
             outboundOrderMapper.insert(outboundOrderPO);
         } else {

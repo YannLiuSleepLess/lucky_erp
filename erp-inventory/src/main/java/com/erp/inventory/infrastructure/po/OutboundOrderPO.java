@@ -38,10 +38,22 @@ public class OutboundOrderPO extends BaseEntity {
     private Long saleOrderId;
 
     /**
+     * 销售订单编号（冗余字段）
+     */
+    @TableField("sale_order_no")
+    private String saleOrderNo;
+
+    /**
      * 仓库ID
      */
     @TableField("warehouse_id")
     private Long warehouseId;
+
+    /**
+     * 仓库名称（冗余字段）
+     */
+    @TableField("warehouse_name")
+    private String warehouseName;
 
     /**
      * 总金额

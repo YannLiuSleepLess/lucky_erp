@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.sale.application.dto.req.StockOutPageQueryReqDTO;
+import com.erp.sale.domain.dto.req.StockOutPageQueryReqDTO;
 import com.erp.sale.domain.entity.StockOut;
 import com.erp.sale.domain.repository.StockOutRepository;
 import com.erp.sale.infrastructure.convert.StockOutConvert;
@@ -13,10 +13,12 @@ import com.erp.sale.infrastructure.mapper.StockOutMapper;
 import com.erp.sale.infrastructure.po.StockOutItemPO;
 import com.erp.sale.infrastructure.po.StockOutPO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -25,6 +27,7 @@ import java.util.List;
  *
  * @author ERP Team
  */
+@Slf4j
 @Repository
 @RequiredArgsConstructor
 public class StockOutDBRepository implements StockOutRepository {
@@ -45,6 +48,7 @@ public class StockOutDBRepository implements StockOutRepository {
         if (stockOut.getItems() != null && !stockOut.getItems().isEmpty()) {
             List<StockOutItemPO> itemPOs = StockOutConvert.INSTANCE.stockOutItemsToPOs(stockOut);
             for (StockOutItemPO itemPO : itemPOs) {
+                itemPO.setStockOutId(stockOutPO.getId());
                 if (itemPO.getId() == null) {
                     stockOutItemMapper.insert(itemPO);
                 } else {
@@ -209,6 +213,42 @@ public class StockOutDBRepository implements StockOutRepository {
             default:
                 wrapper.orderByDesc(StockOutPO::getCreateTime);
                 break;
+        }
+    }
+
+    @Transactional
+    @Override
+    public void updateStatusBySaleOrderId(Long saleOrderId, Integer status) {
+        // 状态机保护：只允许从待出库状态更新为目标状态
+        LambdaQueryWrapper<StockOutPO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(StockOutPO::getSaleOrderId, saleOrderId)
+                .eq(StockOutPO::getStatus, com.erp.sale.constant.StockOutStatusConstant.STATUS_PENDING); // 只有待出库状态才能更新
+
+        StockOutPO stockOutPO = new StockOutPO();
+        stockOutPO.setStatus(status);
+
+        int updatedCount = stockOutMapper.update(stockOutPO, wrapper);
+        if (updatedCount == 0) {
+            log.warn("销售出库单状态更新失败（可能已更新或状态不符）: saleOrderId={}, targetStatus={}", saleOrderId, status);
+        }
+    }
+
+    @Transactional
+    @Override
+    public void updateStatusAndOutboundTimeBySaleOrderId(Long saleOrderId, Integer status, LocalDateTime outboundTime) {
+        // 状态机保护：只允许从待出库状态更新为已完成状态
+        LambdaQueryWrapper<StockOutPO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(StockOutPO::getSaleOrderId, saleOrderId)
+                .eq(StockOutPO::getStatus, com.erp.sale.constant.StockOutStatusConstant.STATUS_PENDING); // 只有待出库状态才能更新
+
+        StockOutPO stockOutPO = new StockOutPO();
+        stockOutPO.setStatus(status);
+        stockOutPO.setStockOutDate(outboundTime); // 回填出库时间
+
+        int updatedCount = stockOutMapper.update(stockOutPO, wrapper);
+        if (updatedCount == 0) {
+            log.warn("销售出库单状态和出库时间更新失败（可能已更新或状态不符）: saleOrderId={}, targetStatus={}, outboundTime={}",
+                    saleOrderId, status, outboundTime);
         }
     }
 }

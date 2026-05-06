@@ -2,10 +2,11 @@ package com.erp.inventory.interfaces.controller;
 
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
-import com.erp.inventory.application.dto.InventoryCheckReqDTO;
-import com.erp.inventory.application.dto.InventoryCheckRespDTO;
-import com.erp.inventory.application.dto.req.InventoryCheckPageQueryReqDTO;
 import com.erp.inventory.application.service.InventoryCheckAppService;
+import com.erp.inventory.domain.dto.InventoryCheckReqDTO;
+import com.erp.inventory.domain.dto.InventoryCheckRespDTO;
+import com.erp.inventory.domain.dto.req.InventoryCheckPageQueryReqDTO;
+import com.erp.inventory.domain.dto.resp.InventoryCheckPageDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -40,10 +41,7 @@ public class InventoryCheckController {
 
     @Operation(summary = "更新盘点单", description = "修改未确认的盘点单信息")
     @PutMapping("/{id}")
-    public R<Void> update(
-            @Parameter(description = "盘点单ID", required = true) @PathVariable Long id,
-            @Valid @RequestBody InventoryCheckReqDTO reqDTO) {
-        reqDTO.setId(id);
+    public R<Void> update(@Valid @RequestBody InventoryCheckReqDTO reqDTO) {
         inventoryCheckAppService.updateInventoryCheck(reqDTO);
         return R.ok();
     }
@@ -78,8 +76,8 @@ public class InventoryCheckController {
 
     @Operation(summary = "分页查询盘点单", description = "根据条件分页查询盘点单列表，支持盘点单号、仓库、状态、日期范围等条件")
     @PostMapping("/page")
-    public R<PageResult<InventoryCheckRespDTO>> pageQuery(@Valid @RequestBody InventoryCheckPageQueryReqDTO queryReqDTO) {
-        PageResult<InventoryCheckRespDTO> pageResult = inventoryCheckAppService.pageQueryInventoryCheck(queryReqDTO);
+    public R<PageResult<InventoryCheckPageDTO>> pageQuery(@Valid @RequestBody InventoryCheckPageQueryReqDTO queryReqDTO) {
+        PageResult<InventoryCheckPageDTO> pageResult = inventoryCheckAppService.pageQueryInventoryCheck(queryReqDTO);
         return R.ok(pageResult);
     }
 }

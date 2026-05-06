@@ -20,28 +20,6 @@ public class TenantContextHolder {
     }
 
     /**
-     * 设置租户ID
-     *
-     * @param tenantId 租户ID（数据库主键）
-     */
-    public static void setTenantId(Long tenantId) {
-        TENANT_ID_HOLDER.set(tenantId);
-        // 同时设置到 SEATA 上下文（如果存在）
-        setSeataTenantId(tenantId);
-        log.debug("设置租户ID: {}", tenantId);
-    }
-
-    /**
-     * 设置租户自定义ID
-     *
-     * @param tenantCustomId 租户自定义ID
-     */
-    public static void setTenantCustomId(String tenantCustomId) {
-        TENANT_CUSTOM_ID_HOLDER.set(tenantCustomId);
-        log.debug("设置租户自定义ID: {}", tenantCustomId);
-    }
-
-    /**
      * 获取租户ID
      * 优先从本地线程获取，其次从 SEATA 上下文获取
      *
@@ -64,12 +42,34 @@ public class TenantContextHolder {
     }
 
     /**
+     * 设置租户ID
+     *
+     * @param tenantId 租户ID（数据库主键）
+     */
+    public static void setTenantId(Long tenantId) {
+        TENANT_ID_HOLDER.set(tenantId);
+        // 同时设置到 SEATA 上下文（如果存在）
+        setSeataTenantId(tenantId);
+        log.debug("设置租户ID: {}", tenantId);
+    }
+
+    /**
      * 获取租户自定义ID
      *
      * @return 租户自定义ID
      */
     public static String getTenantCustomId() {
         return TENANT_CUSTOM_ID_HOLDER.get();
+    }
+
+    /**
+     * 设置租户自定义ID
+     *
+     * @param tenantCustomId 租户自定义ID
+     */
+    public static void setTenantCustomId(String tenantCustomId) {
+        TENANT_CUSTOM_ID_HOLDER.set(tenantCustomId);
+        log.debug("设置租户自定义ID: {}", tenantCustomId);
     }
 
     /**
@@ -154,22 +154,6 @@ public class TenantContextHolder {
         }
     }
 
-    private static void setSeataTenantId(Long tenantId) {
-        try {
-            // 尝试设置到 SEATA 上下文
-            Class<?> rootContextClass = Class.forName("io.seata.core.context.RootContext");
-            java.lang.reflect.Method putMethod = rootContextClass.getMethod("put", String.class, String.class);
-            if (tenantId != null) {
-                putMethod.invoke(null, TENANT_ID_KEY, String.valueOf(tenantId));
-            }
-        } catch (ClassNotFoundException | NoSuchMethodException e) {
-            // SEATA 不存在时忽略
-            log.trace("SEATA not available, skip setting tenant context");
-        } catch (ReflectiveOperationException e) {
-            log.debug("Failed to set SEATA tenant context", e);
-        }
-    }
-
     private static Long getSeataTenantId() {
         try {
             // 尝试从 SEATA 上下文获取
@@ -186,6 +170,22 @@ public class TenantContextHolder {
             log.debug("Failed to get SEATA tenant context", e);
         }
         return null;
+    }
+
+    private static void setSeataTenantId(Long tenantId) {
+        try {
+            // 尝试设置到 SEATA 上下文
+            Class<?> rootContextClass = Class.forName("io.seata.core.context.RootContext");
+            java.lang.reflect.Method putMethod = rootContextClass.getMethod("put", String.class, String.class);
+            if (tenantId != null) {
+                putMethod.invoke(null, TENANT_ID_KEY, String.valueOf(tenantId));
+            }
+        } catch (ClassNotFoundException | NoSuchMethodException e) {
+            // SEATA 不存在时忽略
+            log.trace("SEATA not available, skip setting tenant context");
+        } catch (ReflectiveOperationException e) {
+            log.debug("Failed to set SEATA tenant context", e);
+        }
     }
 
     private static void clearSeataTenantId() {

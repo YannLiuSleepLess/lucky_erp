@@ -1,8 +1,9 @@
 package com.erp.finance.infrastructure.convert;
 
-import com.erp.finance.application.dto.resp.AccountsReceivableItemDTO;
+import com.erp.finance.domain.dto.resp.AccountsReceivableItemDTO;
 import com.erp.finance.domain.entity.AccountsReceivable;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
 
 import java.util.List;
@@ -25,6 +26,18 @@ public interface AccountsReceivablePageConvert {
      * @param accountsReceivable 应收账款实体
      * @return 分页响应项DTO
      */
+    @Mapping(target = "receivableNo", source = "receivableInfo.receivableNo")
+    @Mapping(target = "saleOrderId", source = "receivableInfo.saleOrderId")
+    @Mapping(target = "saleOrderNo", source = "receivableInfo.saleOrderNo")
+    @Mapping(target = "customerId", source = "receivableInfo.customerId")
+    @Mapping(target = "customerName", source = "receivableInfo.customerName")
+    @Mapping(target = "receivableAmount", source = "receivableInfo.receivableAmount")
+    @Mapping(target = "collectedAmount", source = "receivableInfo.collectedAmount")
+    @Mapping(target = "uncollectedAmount", source = "receivableInfo.uncollectedAmount")
+    @Mapping(target = "dueDate", source = "receivableInfo.dueDate")
+    @Mapping(target = "status", source = "receivableInfo.status")
+    @Mapping(target = "createTime", source = "createTime")
+    @Mapping(target = "updateTime", source = "updateTime")
     AccountsReceivableItemDTO toItemDTO(AccountsReceivable accountsReceivable);
 
     /**

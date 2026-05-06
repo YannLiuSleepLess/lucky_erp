@@ -89,6 +89,10 @@ erDiagram
 | password     | VARCHAR(100) | 密码   | NOT NULL           |
 | login_status | TINYINT      | 登录状态 |                    |
 
+**索引**:
+
+- idx_user_account: 基于 account 的索引
+
 ### 1.2 角色表 (role)
 
 #### 表说明：存储角色信息
@@ -183,6 +187,10 @@ erDiagram
 | user_id     | BIGINT   | 用户ID | NOT NULL, FOREIGN KEY REFERENCES user(id) |
 | role_id     | BIGINT   | 角色ID | NOT NULL, FOREIGN KEY REFERENCES role(id) |
 
+**索引**:
+
+- idx_user_role_user_id: 基于 user_id 的索引
+
 ### 1.7 角色-菜单中间表 (role_menu)
 
 #### 表说明：存储角色与菜单的多对多关系
@@ -198,6 +206,10 @@ erDiagram
 | deleted     | TINYINT  | 删除标记 | NOT NULL DEFAULT 0                        |
 | role_id     | BIGINT   | 角色ID | NOT NULL, FOREIGN KEY REFERENCES role(id) |
 | menu_id     | BIGINT   | 菜单ID | NOT NULL, FOREIGN KEY REFERENCES menu(id) |
+
+**索引**:
+
+- idx_role_menu_role_id: 基于 role_id 的索引
 
 ### 1.8 领域事件发件箱表 (domain_event_outbox)
 
@@ -546,6 +558,7 @@ erDiagram
 | audit_status   | TINYINT       | 审核状态  | NOT NULL           |
 | total_amount   | DECIMAL(10,2) | 总金额   | NOT NULL           |
 | remark         | VARCHAR(200)  | 备注    |                    |
+| execution_status | TINYINT     | 执行状态  | NOT NULL DEFAULT 1 |
 
 ### 3.4 采购申请明细表 (purchase_apply_item)
 
@@ -696,6 +709,7 @@ erDiagram
 | status       | TINYINT       | 状态   | NOT NULL           |
 | total_amount | DECIMAL(10,2) | 总金额  | NOT NULL           |
 | remark       | VARCHAR(200)  | 备注   |                    |
+| customer_name | VARCHAR(100) | 客户名称（冗余） |                    |
 
 ### 4.2 销售订单明细表 (sale_order_item)
 
@@ -734,6 +748,8 @@ erDiagram
 | customer_id     | BIGINT       | 客户ID | NOT NULL           |
 | validity_period | DATETIME     | 有效期  | NOT NULL           |
 | remark          | VARCHAR(200) | 备注   |                    |
+| customer_name   | VARCHAR(100) | 客户名称（冗余） |                    |
+| status          | INT          | 状态   | NOT NULL DEFAULT 0 |
 
 ### 4.4 销售报价明细表 (sale_quote_item)
 
@@ -768,13 +784,16 @@ erDiagram
 | updated_by     | BIGINT        | 更新人    |                    |
 | deleted        | TINYINT       | 删除标记   | NOT NULL DEFAULT 0 |
 | stock_out_no   | VARCHAR(50)   | 出库单号   | NOT NULL           |
-| stock_out_date | DATETIME      | 出库日期   | NOT NULL           |
+| stock_out_date | DATETIME      | 出库日期   |                    |
 | customer_id    | BIGINT        | 客户ID   | NOT NULL           |
 | sale_order_id  | BIGINT        | 销售订单ID |                    |
 | warehouse_id   | BIGINT        | 仓库ID   | NOT NULL           |
 | status         | TINYINT       | 状态     | NOT NULL           |
 | total_amount   | DECIMAL(10,2) | 总金额    | NOT NULL           |
 | remark         | VARCHAR(200)  | 备注     |                    |
+| customer_name  | VARCHAR(100)  | 客户名称（冗余） |                    |
+| warehouse_name | VARCHAR(100)  | 仓库名称（冗余） |                    |
+| order_no       | VARCHAR(50)   | 订单编号（冗余） |                    |
 
 ### 4.6 销售出库单明细表 (stock_out_item)
 
@@ -921,6 +940,10 @@ erDiagram
 | inventory_status | TINYINT       | 库存状态   |                    |
 | batch_no         | VARCHAR(50)   | 批次号    |                    |
 | location_no      | VARCHAR(50)   | 库位号    |                    |
+| material_code    | VARCHAR(50)   | 物料编码（冗余） |                    |
+| material_name    | VARCHAR(100)  | 物料名称（冗余） |                    |
+| warehouse_code   | VARCHAR(50)   | 仓库编码（冗余） |                    |
+| warehouse_name   | VARCHAR(100)  | 仓库名称（冗余） |                    |
 
 ### 5.2 入库单表 (inbound_order)
 
@@ -984,12 +1007,14 @@ erDiagram
 | updated_by    | BIGINT        | 更新人    |                    |
 | deleted       | TINYINT       | 删除标记   | NOT NULL DEFAULT 0 |
 | outbound_no   | VARCHAR(50)   | 出库编号   | NOT NULL           |
-| outbound_date | DATETIME      | 出库日期   | NOT NULL           |
+| outbound_date | DATETIME      | 出库日期   |                    |
 | sale_order_id | BIGINT        | 销售订单ID |                    |
 | warehouse_id  | BIGINT        | 仓库ID   | NOT NULL           |
 | total_amount  | DECIMAL(10,2) | 总金额    | NOT NULL           |
 | status        | TINYINT       | 状态     | NOT NULL           |
 | remark        | VARCHAR(200)  | 备注     |                    |
+| sale_order_no | VARCHAR(100)  | 销售订单号（冗余） |                    |
+| warehouse_name | VARCHAR(100) | 仓库名称（冗余） |                    |
 
 ### 5.5 出库单明细表 (outbound_order_item)
 
@@ -1031,6 +1056,8 @@ erDiagram
 | target_warehouse_id | BIGINT       | 目标仓库ID | NOT NULL           |
 | status              | TINYINT      | 状态     | NOT NULL           |
 | remark              | VARCHAR(200) | 备注     |                    |
+| source_warehouse_name | VARCHAR(100) | 源仓库名称（冗余） |                    |
+| target_warehouse_name | VARCHAR(100) | 目标仓库名称（冗余） |                    |
 
 ### 5.7 库存调拨单明细表 (transfer_order_item)
 
@@ -1069,6 +1096,7 @@ erDiagram
 | warehouse_id | BIGINT       | 仓库ID | NOT NULL           |
 | status       | TINYINT      | 状态   | NOT NULL           |
 | remark       | VARCHAR(200) | 备注   |                    |
+| warehouse_name | VARCHAR(100) | 仓库名称（冗余） |                    |
 
 ### 5.9 库存盘点单明细表 (inventory_check_item)
 
@@ -1218,6 +1246,8 @@ erDiagram
 | uncollected_amount | DECIMAL(10,2) | 未收金额   | NOT NULL           |
 | due_date           | DATETIME      | 到期日期   | NOT NULL           |
 | status             | TINYINT       | 状态     | NOT NULL           |
+| sale_order_no      | VARCHAR(64)   | 销售订单号（冗余） |                    |
+| customer_name      | VARCHAR(128)  | 客户名称（冗余） |                    |
 
 **约束**:
 

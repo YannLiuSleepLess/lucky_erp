@@ -1,10 +1,10 @@
--- dev.domain_event_outbox definition
+-- prod.domain_event_outbox definition
 
 -- Drop table
 
--- DROP TABLE domain_event_outbox;
+-- DROP TABLE prod.domain_event_outbox;
 
-CREATE TABLE domain_event_outbox
+CREATE TABLE prod.domain_event_outbox
 (
     id             int8                    NOT NULL,
     tenant_id      int8                    NOT NULL,
@@ -26,43 +26,44 @@ CREATE TABLE domain_event_outbox
     CONSTRAINT domain_event_outbox_event_id_key UNIQUE (event_id),
     CONSTRAINT domain_event_outbox_pkey PRIMARY KEY (id)
 );
-CREATE INDEX idx_outbox_create_time ON dev.domain_event_outbox USING btree (create_time);
-CREATE INDEX idx_outbox_status ON dev.domain_event_outbox USING btree (status);
-CREATE INDEX idx_outbox_tenant ON dev.domain_event_outbox USING btree (tenant_id, status);
+CREATE INDEX idx_outbox_create_time ON prod.domain_event_outbox USING btree (create_time);
+CREATE INDEX idx_outbox_status ON prod.domain_event_outbox USING btree (status);
+CREATE INDEX idx_outbox_tenant ON prod.domain_event_outbox USING btree (tenant_id, status);
 
 
--- dev.sale_order definition
+-- prod.sale_order definition
 
 -- Drop table
 
--- DROP TABLE sale_order;
+-- DROP TABLE prod.sale_order;
 
-CREATE TABLE sale_order
+CREATE TABLE prod.sale_order
 (
-    id           int8           NOT NULL,
-    tenant_id    int8           NOT NULL,
-    create_time  timestamp      NOT NULL,
-    update_time  timestamp NULL,
-    created_by   int8           NOT NULL,
-    updated_by   int8 NULL,
-    deleted      int2 DEFAULT 0 NOT NULL,
-    order_no     varchar(50)    NOT NULL,
-    sale_date    timestamp      NOT NULL,
-    customer_id  int8           NOT NULL,
-    status       int2           NOT NULL,
-    total_amount numeric(10, 2) NOT NULL,
-    remark       varchar(200) NULL,
+    id            int8           NOT NULL,
+    tenant_id     int8           NOT NULL,
+    create_time   timestamp      NOT NULL,
+    update_time   timestamp NULL,
+    created_by    int8           NOT NULL,
+    updated_by    int8 NULL,
+    deleted       int2 DEFAULT 0 NOT NULL,
+    order_no      varchar(50)    NOT NULL,
+    sale_date     timestamp      NOT NULL,
+    customer_id   int8           NOT NULL,
+    status        int2           NOT NULL,
+    total_amount  numeric(10, 2) NOT NULL,
+    remark        varchar(200) NULL,
+    customer_name varchar(100) NULL,
     CONSTRAINT sale_order_pkey PRIMARY KEY (id)
 );
 
 
--- dev.sale_quote definition
+-- prod.sale_quote definition
 
 -- Drop table
 
--- DROP TABLE sale_quote;
+-- DROP TABLE prod.sale_quote;
 
-CREATE TABLE sale_quote
+CREATE TABLE prod.sale_quote
 (
     id              int8           NOT NULL,
     tenant_id       int8           NOT NULL,
@@ -76,17 +77,19 @@ CREATE TABLE sale_quote
     customer_id     int8           NOT NULL,
     validity_period timestamp      NOT NULL,
     remark          varchar(200) NULL,
+    customer_name   varchar(100) NULL,
+    status          int4 DEFAULT 0 NOT NULL,
     CONSTRAINT sale_quote_pkey PRIMARY KEY (id)
 );
 
 
--- dev.stock_out definition
+-- prod.stock_out definition
 
 -- Drop table
 
--- DROP TABLE stock_out;
+-- DROP TABLE prod.stock_out;
 
-CREATE TABLE stock_out
+CREATE TABLE prod.stock_out
 (
     id             int8           NOT NULL,
     tenant_id      int8           NOT NULL,
@@ -96,24 +99,27 @@ CREATE TABLE stock_out
     updated_by     int8 NULL,
     deleted        int2 DEFAULT 0 NOT NULL,
     stock_out_no   varchar(50)    NOT NULL,
-    stock_out_date timestamp      NOT NULL,
+    stock_out_date timestamp NULL,
     customer_id    int8           NOT NULL,
     sale_order_id  int8 NULL,
     warehouse_id   int8           NOT NULL,
     status         int2           NOT NULL,
     total_amount   numeric(10, 2) NOT NULL,
     remark         varchar(200) NULL,
+    customer_name  varchar(100) NULL,
+    warehouse_name varchar(100) NULL,
+    order_no       varchar(50) NULL,
     CONSTRAINT stock_out_pkey PRIMARY KEY (id)
 );
 
 
--- dev.sale_order_item definition
+-- prod.sale_order_item definition
 
 -- Drop table
 
--- DROP TABLE sale_order_item;
+-- DROP TABLE prod.sale_order_item;
 
-CREATE TABLE sale_order_item
+CREATE TABLE prod.sale_order_item
 (
     id            int8           NOT NULL,
     tenant_id     int8           NOT NULL,
@@ -128,17 +134,17 @@ CREATE TABLE sale_order_item
     unit_price    numeric(10, 2) NOT NULL,
     subtotal      numeric(10, 2) NOT NULL,
     CONSTRAINT sale_order_item_pkey PRIMARY KEY (id),
-    CONSTRAINT sale_order_item_sale_order_id_fkey FOREIGN KEY (sale_order_id) REFERENCES sale_order (id)
+    CONSTRAINT sale_order_item_sale_order_id_fkey FOREIGN KEY (sale_order_id) REFERENCES prod.sale_order (id)
 );
 
 
--- dev.sale_quote_item definition
+-- prod.sale_quote_item definition
 
 -- Drop table
 
--- DROP TABLE sale_quote_item;
+-- DROP TABLE prod.sale_quote_item;
 
-CREATE TABLE sale_quote_item
+CREATE TABLE prod.sale_quote_item
 (
     id               int8           NOT NULL,
     tenant_id        int8           NOT NULL,
@@ -153,17 +159,17 @@ CREATE TABLE sale_quote_item
     quote_unit_price numeric(10, 2) NOT NULL,
     subtotal         numeric(10, 2) NOT NULL,
     CONSTRAINT sale_quote_item_pkey PRIMARY KEY (id),
-    CONSTRAINT sale_quote_item_sale_quote_id_fkey FOREIGN KEY (sale_quote_id) REFERENCES sale_quote (id)
+    CONSTRAINT sale_quote_item_sale_quote_id_fkey FOREIGN KEY (sale_quote_id) REFERENCES prod.sale_quote (id)
 );
 
 
--- dev.stock_out_item definition
+-- prod.stock_out_item definition
 
 -- Drop table
 
--- DROP TABLE stock_out_item;
+-- DROP TABLE prod.stock_out_item;
 
-CREATE TABLE stock_out_item
+CREATE TABLE prod.stock_out_item
 (
     id                 int8           NOT NULL,
     tenant_id          int8           NOT NULL,
@@ -180,5 +186,5 @@ CREATE TABLE stock_out_item
     batch_no           varchar(50) NULL,
     location_no        varchar(50) NULL,
     CONSTRAINT stock_out_item_pkey PRIMARY KEY (id),
-    CONSTRAINT stock_out_item_stock_out_id_fkey FOREIGN KEY (stock_out_id) REFERENCES stock_out (id)
+    CONSTRAINT stock_out_item_stock_out_id_fkey FOREIGN KEY (stock_out_id) REFERENCES prod.stock_out (id)
 );

@@ -1,6 +1,6 @@
 package com.erp.inventory.application.assembler;
 
-import com.erp.inventory.application.dto.resp.OutboundOrderItemDTO;
+import com.erp.inventory.domain.dto.resp.OutboundOrderItemDTO;
 import com.erp.inventory.domain.entity.OutboundOrder;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -35,9 +35,12 @@ public interface OutboundOrderPageConvert {
     @Mapping(target = "outboundNo", source = "outboundInfo.outboundNo")
     @Mapping(target = "outboundDate", source = "outboundInfo.outboundDate")
     @Mapping(target = "saleOrderId", source = "outboundInfo.saleOrderId")
+    @Mapping(target = "saleOrderNo", source = "outboundInfo.saleOrderNo")
     @Mapping(target = "warehouseId", source = "outboundInfo.warehouseId")
+    @Mapping(target = "warehouseName", source = "outboundInfo.warehouseName")
     @Mapping(target = "totalAmount", source = "outboundInfo.totalAmount")
     @Mapping(target = "status", source = "outboundInfo.status")
     @Mapping(target = "remark", source = "outboundInfo.remark")
+    @Mapping(target = "createTime", source = "createTime")
     OutboundOrderItemDTO outboundOrderToItemDTO(OutboundOrder outboundOrder);
 }

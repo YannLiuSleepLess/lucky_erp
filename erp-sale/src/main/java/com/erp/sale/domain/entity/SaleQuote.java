@@ -32,4 +32,14 @@ public class SaleQuote {
      * 报价项列表
      */
     private List<SaleQuoteItem> items;
+
+    /**
+     * 更新报价信息
+     * <p>提供显式的更新方法，避免使用反射破坏封装</p>
+     *
+     * @param newQuoteInfo 新的报价信息
+     */
+    public void updateQuoteInfo(SaleQuoteInfo newQuoteInfo) {
+        this.quoteInfo = newQuoteInfo;
+    }
 }

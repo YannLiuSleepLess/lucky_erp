@@ -6,23 +6,22 @@ import com.erp.common.mq.EventMessagePublisher;
 import com.erp.common.mq.RabbitMQConstants;
 import com.erp.common.result.PageResult;
 import com.erp.purchase.application.assembler.PurchaseOrderConvert;
-import com.erp.purchase.application.dto.PurchaseOrderItemDTO;
-import com.erp.purchase.application.dto.PurchaseOrderItemRespDTO;
-import com.erp.purchase.application.dto.PurchaseOrderReqDTO;
-import com.erp.purchase.application.dto.PurchaseOrderRespDTO;
-import com.erp.purchase.application.dto.req.PurchaseOrderPageQueryReqDTO;
+import com.erp.purchase.constant.PurchaseApplyExecutionStatusConstant;
 import com.erp.purchase.constant.PurchaseOrderStatusConstant;
+import com.erp.purchase.domain.dto.*;
+import com.erp.purchase.domain.dto.req.PurchaseOrderPageQueryReqDTO;
+import com.erp.purchase.domain.entity.PurchaseApply;
 import com.erp.purchase.domain.entity.PurchaseOrder;
 import com.erp.purchase.domain.entity.PurchaseOrderItem;
 import com.erp.purchase.domain.entity.StockIn;
 import com.erp.purchase.domain.entity.valueobject.OrderInfo;
 import com.erp.purchase.domain.event.PurchaseOrderAuditedEvent;
+import com.erp.purchase.domain.repository.BasicDataRepository;
+import com.erp.purchase.domain.repository.PurchaseApplyRepository;
 import com.erp.purchase.domain.repository.PurchaseOrderRepository;
 import com.erp.purchase.domain.repository.StockInRepository;
-import com.erp.purchase.domain.service.MaterialSupplierDomainService;
 import com.erp.purchase.domain.service.StockInDomainService;
 import com.erp.purchase.exception.PurchaseErrorCodeEnum;
-import com.erp.purchase.infrastructure.feign.BasicDataFeignClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -43,11 +42,11 @@ import java.util.stream.Collectors;
 public class PurchaseOrderAppService {
 
     private final PurchaseOrderRepository purchaseOrderRepository;
+    private final PurchaseApplyRepository purchaseApplyRepository;
     private final StockInRepository stockInRepository;
     private final StockInDomainService stockInDomainService;
-    private final MaterialSupplierDomainService materialSupplierDomainService;
+    private final BasicDataRepository basicDataRepository;
     private final EventMessagePublisher eventMessagePublisher;
-    private final BasicDataFeignClient basicDataFeignClient;
 
     /**
      * 创建采购订单
@@ -61,18 +60,18 @@ public class PurchaseOrderAppService {
         if (reqDTO.getOrderNo() != null && !reqDTO.getOrderNo().isEmpty()) {
             PurchaseOrder existing = purchaseOrderRepository.findByOrderNo(reqDTO.getOrderNo());
             if (existing != null) {
-                throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "订单号已存在");
+                throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NO_DUPLICATE);
             }
         }
 
         // 校验明细项
         if (reqDTO.getItems() == null || reqDTO.getItems().isEmpty()) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "订单明细不能为空");
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_ITEMS_REQUIRED);
         }
 
         // 校验物料-供应商关系(手动创建时必须指定供应商)
         if (reqDTO.getSupplierId() == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "手动创建订单必须指定供应商");
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_SUPPLIER_REQUIRED);
         }
 
         // 填充供应商名称（冗余字段）
@@ -84,11 +83,17 @@ public class PurchaseOrderAppService {
                 .collect(Collectors.toList());
 
         // 通过领域服务批量校验物料-供应商关系
-        List<Long> invalidMaterialIds = materialSupplierDomainService.validateMaterialSupplier(materialIds, reqDTO.getSupplierId());
+        List<Long> invalidMaterialIds = basicDataRepository.validateMaterialSupplier(materialIds, reqDTO.getSupplierId());
         if (invalidMaterialIds != null && !invalidMaterialIds.isEmpty()) {
             log.warn("订单中存在无效物料-供应商关系，物料IDs: {}", invalidMaterialIds);
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(),
-                    "以下物料没有配置该供应商或供应商状态不可用: " + invalidMaterialIds);
+            throw new BusinessException(PurchaseErrorCodeEnum.MATERIAL_SUPPLIER_INVALID);
+        }
+
+        // 业务逻辑：计算订单项的小计金额
+        for (var item : reqDTO.getItems()) {
+            if (item.getQuantity() != null && item.getUnitPrice() != null) {
+                item.setSubtotal(item.getUnitPrice().multiply(item.getQuantity()));
+            }
         }
 
         // 设置初始状态为待审核
@@ -107,25 +112,23 @@ public class PurchaseOrderAppService {
     @Transactional(rollbackFor = Exception.class)
     public void updatePurchaseOrder(PurchaseOrderReqDTO reqDTO) {
         if (reqDTO.getId() == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_ID_REQUIRED.getCode(),
-                    PurchaseErrorCodeEnum.PURCHASE_ORDER_ID_REQUIRED.getMessage());
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_ID_REQUIRED);
         }
 
         PurchaseOrder existingOrder = purchaseOrderRepository.findById(reqDTO.getId());
         if (existingOrder == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getCode(),
-                    PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND);
         }
 
         // 已审核的订单不允许修改
         if (existingOrder.getOrderInfo() != null &&
                 existingOrder.getOrderInfo().getStatus() != PurchaseOrderStatusConstant.STATUS_DRAFT) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "订单已审核，不允许修改");
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_ALREADY_AUDITED);
         }
 
         // 校验明细项
         if (reqDTO.getItems() == null || reqDTO.getItems().isEmpty()) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "订单明细不能为空");
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_ITEMS_REQUIRED);
         }
 
         // 校验物料-供应商关系(如果修改了供应商)
@@ -134,11 +137,10 @@ public class PurchaseOrderAppService {
                     .map(item -> item.getMaterialId())
                     .collect(Collectors.toList());
 
-            List<Long> invalidMaterialIds = materialSupplierDomainService.validateMaterialSupplier(materialIds, reqDTO.getSupplierId());
+            List<Long> invalidMaterialIds = basicDataRepository.validateMaterialSupplier(materialIds, reqDTO.getSupplierId());
             if (invalidMaterialIds != null && !invalidMaterialIds.isEmpty()) {
                 log.warn("订单中存在无效物料-供应商关系，物料IDs: {}", invalidMaterialIds);
-                throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(),
-                        "以下物料没有配置该供应商或供应商状态不可用: " + invalidMaterialIds);
+                throw new BusinessException(PurchaseErrorCodeEnum.MATERIAL_SUPPLIER_INVALID);
             }
 
             // 填充供应商名称（冗余字段）
@@ -159,8 +161,9 @@ public class PurchaseOrderAppService {
         existingOrder.updateOrderInfo(newInfo);
 
         // 更新明细项
-        List<com.erp.purchase.domain.entity.PurchaseOrderItem> items =
-                PurchaseOrderConvert.INSTANCE.convertOrderItemList(reqDTO.getItems());
+        List<PurchaseOrderItem> items = reqDTO.getItems().stream()
+                .map(PurchaseOrderConvert.INSTANCE::purchaseOrderItemReqDTOToEntity)
+                .collect(Collectors.toList());
         existingOrder.setItems(items);
 
         purchaseOrderRepository.update(existingOrder);
@@ -176,7 +179,7 @@ public class PurchaseOrderAppService {
     public void deletePurchaseOrder(Long id) {
         PurchaseOrder purchaseOrder = purchaseOrderRepository.findById(id);
         if (purchaseOrder == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getCode(), PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND);
         }
         purchaseOrderRepository.deleteById(id);
     }
@@ -192,7 +195,7 @@ public class PurchaseOrderAppService {
     public PurchaseOrderRespDTO getPurchaseOrderById(Long id) {
         PurchaseOrder purchaseOrder = purchaseOrderRepository.findById(id);
         if (purchaseOrder == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getCode(), PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND);
         }
 
         // 转换为DTO
@@ -205,12 +208,12 @@ public class PurchaseOrderAppService {
                     .distinct()
                     .collect(Collectors.toList());
 
-            Map<Long, MaterialSupplierDomainService.MaterialInfo> materialMap =
-                    materialSupplierDomainService.batchQueryMaterials(materialIds);
+            Map<Long, MaterialInfoDTO> materialMap =
+                    basicDataRepository.batchQueryMaterials(materialIds);
 
             // 填充物料信息
             for (PurchaseOrderItemRespDTO itemDTO : respDTO.getItems()) {
-                MaterialSupplierDomainService.MaterialInfo material = materialMap.get(itemDTO.getMaterialId());
+                MaterialInfoDTO material = materialMap.get(itemDTO.getMaterialId());
                 if (material != null) {
                     itemDTO.setMaterialCode(material.getMaterialCode());
                     itemDTO.setMaterialName(material.getMaterialName());
@@ -267,20 +270,25 @@ public class PurchaseOrderAppService {
     /**
      * 审核采购订单
      *
-     * @param id 采购订单ID
-     * @throws BusinessException 当采购订单不存在时抛出业务异常
+     * @param id          采购订单ID
+     * @param warehouseId 目标仓库ID
+     * @throws BusinessException 当采购订单不存在或仓库无效时抛出业务异常
      */
     @Transactional(rollbackFor = Exception.class)
-    public void auditPurchaseOrder(Long id) {
+    public void auditPurchaseOrder(Long id, Long warehouseId) {
         PurchaseOrder purchaseOrder = purchaseOrderRepository.findById(id);
         if (purchaseOrder == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getCode(), PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND);
         }
+
         purchaseOrder.audit();
         purchaseOrderRepository.update(purchaseOrder);
 
+        // 校验并获取仓库名称
+        String warehouseName = validateAndGetWarehouseName(warehouseId);
+
         // 审核通过后，自动创建采购入库单（待确认状态）
-        StockIn stockIn = createStockInFromPurchaseOrder(purchaseOrder);
+        StockIn stockIn = createStockInFromPurchaseOrder(purchaseOrder, warehouseId, warehouseName);
 
         // 发布采购订单审核通过事件到本地消息表（Outbox Pattern）
         List<PurchaseOrderItem> items = purchaseOrder.getItems();
@@ -311,13 +319,16 @@ public class PurchaseOrderAppService {
                 purchaseOrder.getOrderInfo().getSupplierId(),
                 purchaseOrder.getOrderInfo().getSupplierName(),
                 purchaseOrder.getOrderInfo().getTotalAmount(),
-                2042209162419089410L, // TODO: 临时硬编码仓库ID,后续优化
-                "西安仓库", // 默认仓库名称
+                stockIn.getStockInInfo().getWarehouseId(), // 从入库单中获取仓库ID
+                stockIn.getStockInInfo().getWarehouseName(), // 从入库单中获取仓库名称
                 eventItems
         );
 
         // 使用 Outbox Pattern 保存到本地消息表，由定时任务异步发送到 MQ
         eventMessagePublisher.publish(event, RabbitMQConstants.PURCHASE_ORDER_AUDITED_ROUTING_KEY);
+
+        // 更新采购申请的执行状态
+        updateApplyExecutionStatus(purchaseOrder.getOrderInfo().getSourceApplyId());
     }
 
     /**
@@ -330,10 +341,13 @@ public class PurchaseOrderAppService {
     public void rejectPurchaseOrder(Long id) {
         PurchaseOrder purchaseOrder = purchaseOrderRepository.findById(id);
         if (purchaseOrder == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getCode(), PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND);
         }
         purchaseOrder.reject();
         purchaseOrderRepository.update(purchaseOrder);
+
+        // 更新采购申请的执行状态
+        updateApplyExecutionStatus(purchaseOrder.getOrderInfo().getSourceApplyId());
     }
 
     /**
@@ -346,7 +360,7 @@ public class PurchaseOrderAppService {
     public void completePurchaseOrder(Long id) {
         PurchaseOrder purchaseOrder = purchaseOrderRepository.findById(id);
         if (purchaseOrder == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getCode(), PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_ORDER_NOT_FOUND);
         }
         purchaseOrder.complete();
         purchaseOrderRepository.update(purchaseOrder);
@@ -384,17 +398,19 @@ public class PurchaseOrderAppService {
      * <p>采购订单审核通过后，自动创建待确认状态的采购入库单</p>
      *
      * @param purchaseOrder 采购订单
+     * @param warehouseId   目标仓库ID
+     * @param warehouseName 仓库名称
      * @return 创建的采购入库单
      */
-    private StockIn createStockInFromPurchaseOrder(PurchaseOrder purchaseOrder) {
+    private StockIn createStockInFromPurchaseOrder(PurchaseOrder purchaseOrder, Long warehouseId, String warehouseName) {
         try {
             // 调用领域服务创建入库单聚合根
-            StockIn stockIn = stockInDomainService.createStockInFromPurchaseOrder(purchaseOrder);
+            StockIn stockIn = stockInDomainService.createStockInFromPurchaseOrder(purchaseOrder, warehouseId, warehouseName);
 
             // 通过仓储保存入库单
             stockInRepository.save(stockIn);
-            log.info("采购订单审核通过，自动创建采购入库单: stockInNo={}, purchaseOrderId={}",
-                    stockIn.getStockInInfo().getStockInNo(), purchaseOrder.getId());
+            log.info("采购订单审核通过，自动创建采购入库单: stockInNo={}, purchaseOrderId={}, warehouseId={}",
+                    stockIn.getStockInInfo().getStockInNo(), purchaseOrder.getId(), warehouseId);
             return stockIn;
         } catch (RuntimeException e) {
             log.error("创建采购入库单失败，purchaseOrderId={}", purchaseOrder.getId(), e);
@@ -430,14 +446,81 @@ public class PurchaseOrderAppService {
      */
     private void fillSupplierName(PurchaseOrderReqDTO reqDTO) {
         if (reqDTO.getSupplierId() != null) {
-            try {
-                com.erp.common.result.R<String> result = basicDataFeignClient.getSupplierName(reqDTO.getSupplierId());
-                if (result != null && result.getCode() == 200 && result.getData() != null) {
-                    reqDTO.setSupplierName(result.getData());
-                }
-            } catch (RuntimeException e) {
-                log.warn("查询供应商名称失败，supplierId={}", reqDTO.getSupplierId(), e);
+            String supplierName = basicDataRepository.getSupplierName(reqDTO.getSupplierId());
+            if (supplierName != null) {
+                reqDTO.setSupplierName(supplierName);
             }
         }
+    }
+
+    /**
+     * 校验仓库ID并获取仓库名称
+     *
+     * @param warehouseId 仓库ID
+     * @return 仓库名称
+     * @throws BusinessException 当仓库ID无效时抛出业务异常
+     */
+    private String validateAndGetWarehouseName(Long warehouseId) {
+        if (warehouseId == null) {
+            throw new BusinessException(500, "目标仓库ID不能为空");
+        }
+
+        String warehouseName = basicDataRepository.getWarehouseName(warehouseId);
+        if (warehouseName != null) {
+            log.debug("查询到仓库名称: warehouseId={}, warehouseName={}", warehouseId, warehouseName);
+            return warehouseName;
+        } else {
+            log.warn("查询仓库名称失败，warehouseId={}", warehouseId);
+            throw new BusinessException(500, "仓库不存在或已禁用，warehouseId=" + warehouseId);
+        }
+    }
+
+    /**
+     * 更新采购申请的执行状态
+     *
+     * @param applyId 采购申请ID
+     */
+    private void updateApplyExecutionStatus(Long applyId) {
+        if (applyId == null) {
+            return; // 手动创建的订单，没有关联申请
+        }
+
+        PurchaseApply apply = purchaseApplyRepository.findById(applyId);
+        if (apply == null) {
+            return;
+        }
+
+        // 通过SQL聚合查询订单状态统计
+        Map<String, Long> stats = purchaseOrderRepository.countOrderStatusByApplyId(applyId);
+        long total = stats.get("totalCount");
+        long audited = stats.get("auditedCount");
+        long rejected = stats.get("rejectedCount");
+
+        if (total == 0) {
+            // 理论上不会发生，因为拆单时会创建订单
+            apply.setExecutionStatus(PurchaseApplyExecutionStatusConstant.NOT_STARTED);
+        } else {
+            long draftCount = total - audited - rejected;
+
+            if (draftCount == total) {
+                // 全是草稿
+                apply.setExecutionStatus(PurchaseApplyExecutionStatusConstant.NOT_STARTED);
+            } else if (audited > 0 && draftCount > 0) {
+                // 有通过+有草稿
+                apply.setExecutionStatus(PurchaseApplyExecutionStatusConstant.IN_PROGRESS);
+            } else if (audited == total) {
+                // 全部通过
+                apply.setExecutionStatus(PurchaseApplyExecutionStatusConstant.ALL_COMPLETED);
+            } else if (audited > 0 && rejected > 0) {
+                // 部分拒绝
+                apply.setExecutionStatus(PurchaseApplyExecutionStatusConstant.PARTIAL_REJECTED);
+            } else if (rejected == total) {
+                // 全部拒绝
+                apply.setExecutionStatus(PurchaseApplyExecutionStatusConstant.ALL_REJECTED);
+            }
+        }
+
+        purchaseApplyRepository.update(apply);
+        log.info("采购申请{}执行状态更新为: {}", applyId, apply.getExecutionStatus());
     }
 }

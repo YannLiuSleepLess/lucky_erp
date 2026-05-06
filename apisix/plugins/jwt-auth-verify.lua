@@ -15,7 +15,7 @@ local schema = {
         bypass_uris = {
             type = "array",
             items = {type = "string"},
-            default = {"/api/auth/login", "/api/auth/refresh-token"}
+            default = {"/api/auth/login", "/api/auth/refresh-token", "/api/auth/captcha"}
         }
     },
     required = {"secret_key"}

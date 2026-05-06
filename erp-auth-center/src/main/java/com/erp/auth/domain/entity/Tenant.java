@@ -1,8 +1,8 @@
 package com.erp.auth.domain.entity;
 
-import com.erp.auth.constant.TenantConstant;
 import com.erp.auth.domain.entity.valueobject.TenantInfo;
 import com.erp.auth.exception.AuthErrorCodeEnum;
+import com.erp.common.constant.CommonStatusConstant;
 import com.erp.common.exception.BusinessException;
 import lombok.Getter;
 
@@ -45,27 +45,27 @@ public class Tenant implements Serializable {
         this.id = id;
         this.tenantId = tenantId;
         this.tenantInfo = tenantInfo;
-        this.status = status != null ? status : TenantConstant.STATUS_ENABLED;
+        this.status = status != null ? status : CommonStatusConstant.STATUS_ENABLED;
     }
 
     /**
      * 启用租户
      */
     public void enable() {
-        if (this.status != null && this.status == TenantConstant.STATUS_ENABLED) {
+        if (this.status != null && this.status == CommonStatusConstant.STATUS_ENABLED) {
             throw new BusinessException(AuthErrorCodeEnum.TENANT_ALREADY_ENABLED);
         }
-        this.status = TenantConstant.STATUS_ENABLED;
+        this.status = CommonStatusConstant.STATUS_ENABLED;
     }
 
     /**
      * 禁用租户
      */
     public void disable() {
-        if (this.status != null && this.status == TenantConstant.STATUS_DISABLED) {
+        if (this.status != null && this.status == CommonStatusConstant.STATUS_DISABLED) {
             throw new BusinessException(AuthErrorCodeEnum.TENANT_ALREADY_DISABLED);
         }
-        this.status = TenantConstant.STATUS_DISABLED;
+        this.status = CommonStatusConstant.STATUS_DISABLED;
     }
 
     /**
@@ -86,7 +86,7 @@ public class Tenant implements Serializable {
      * @return true-有效, false-无效
      */
     public boolean isValid() {
-        return this.status != null && this.status == TenantConstant.STATUS_ENABLED;
+        return this.status != null && this.status == CommonStatusConstant.STATUS_ENABLED;
     }
 
     // 关联关系：一个Tenant关联多个User（一对多）

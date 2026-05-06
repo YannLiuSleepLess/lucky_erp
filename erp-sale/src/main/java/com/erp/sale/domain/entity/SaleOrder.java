@@ -1,5 +1,6 @@
 package com.erp.sale.domain.entity;
 
+import com.erp.sale.constant.SaleOrderStatusConstant;
 import com.erp.sale.domain.entity.valueobject.SaleOrderInfo;
 import lombok.Data;
 
@@ -32,4 +33,22 @@ public class SaleOrder {
      * 订单项列表
      */
     private List<SaleOrderItem> items;
+
+    /**
+     * 完成订单
+     * <p>将订单状态更新为已完成</p>
+     */
+    public void complete() {
+        if (orderInfo != null) {
+            this.orderInfo = new SaleOrderInfo(
+                    orderInfo.getOrderNo(),
+                    orderInfo.getSaleDate(),
+                    orderInfo.getCustomerId(),
+                    orderInfo.getCustomerName(),
+                    orderInfo.getTotalAmount(),
+                    SaleOrderStatusConstant.STATUS_COMPLETED,
+                    orderInfo.getRemark()
+            );
+        }
+    }
 }

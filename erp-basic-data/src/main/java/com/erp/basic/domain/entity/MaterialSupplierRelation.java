@@ -1,5 +1,7 @@
 package com.erp.basic.domain.entity;
 
+import com.erp.basic.exception.BasicDataErrorCodeEnum;
+import com.erp.common.exception.BusinessException;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -104,7 +106,7 @@ public class MaterialSupplierRelation implements Serializable {
      */
     public void updateSupplyPrice(BigDecimal newPrice) {
         if (newPrice == null || newPrice.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("供应价格必须大于0");
+            throw new BusinessException(BasicDataErrorCodeEnum.SUPPLIER_PRICE_INVALID);
         }
         this.supplyPrice = newPrice;
     }

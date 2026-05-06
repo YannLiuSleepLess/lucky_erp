@@ -1,6 +1,8 @@
 package com.erp.finance.domain.entity.valueObject;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -13,6 +15,8 @@ import java.util.Date;
  * @since 1.0
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class PaymentInfo {
     /**
      * 付款编号
@@ -39,23 +43,5 @@ public class PaymentInfo {
      */
     private String remark;
 
-    public PaymentInfo() {
-    }
 
-    /**
-     * 构造付款信息对象
-     *
-     * @param paymentNo     付款编号
-     * @param paymentDate   付款日期
-     * @param paymentAmount 付款金额
-     * @param paymentMethod 付款方式
-     * @param remark        备注
-     */
-    public PaymentInfo(String paymentNo, Date paymentDate, BigDecimal paymentAmount, String paymentMethod, String remark) {
-        this.paymentNo = paymentNo;
-        this.paymentDate = paymentDate;
-        this.paymentAmount = paymentAmount;
-        this.paymentMethod = paymentMethod;
-        this.remark = remark;
-    }
 }

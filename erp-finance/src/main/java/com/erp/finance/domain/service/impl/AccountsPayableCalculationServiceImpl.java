@@ -1,5 +1,7 @@
 package com.erp.finance.domain.service.impl;
 
+import com.erp.common.constant.TimeConstant;
+import com.erp.common.utils.BusinessNoGenerator;
 import com.erp.finance.constant.FinanceStatusConstant;
 import com.erp.finance.domain.entity.AccountsPayable;
 import com.erp.finance.domain.entity.valueObject.PayableInfo;
@@ -10,7 +12,6 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.UUID;
 
 /**
  * 应付账款计算服务实现
@@ -24,11 +25,12 @@ import java.util.UUID;
 public class AccountsPayableCalculationServiceImpl implements AccountsPayableCalculationService {
 
     private final AccountsPayableRepository accountsPayableRepository;
+    private final BusinessNoGenerator businessNoGenerator;
 
     @Override
     public AccountsPayable generateAccountsPayable(Long purchaseOrderId, String purchaseOrderNo, Long supplierId, String supplierName, BigDecimal totalAmount, Long tenantId) {
         // 生成应付账款编号
-        String payableNo = "AP" + System.currentTimeMillis() + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String payableNo = businessNoGenerator.generateAccountsPayableNo();
 
         // 创建应付账款信息
         PayableInfo payableInfo = new PayableInfo();
@@ -43,7 +45,7 @@ public class AccountsPayableCalculationServiceImpl implements AccountsPayableCal
         payableInfo.setUnpaidAmount(totalAmount); // 未付金额 = 应付金额
         // 到期日期默认为当前日期后30天
         Date dueDate = new Date();
-        dueDate.setTime(dueDate.getTime() + 30L * 24 * 60 * 60 * 1000);
+        dueDate.setTime(dueDate.getTime() + TimeConstant.MILLIS_30_DAYS);
         payableInfo.setDueDate(dueDate);
         // 状态默认为未结清
         payableInfo.setStatus(FinanceStatusConstant.STATUS_UNPAID);

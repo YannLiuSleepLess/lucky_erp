@@ -1,21 +1,15 @@
 package com.erp.purchase.application.assembler;
 
-import com.erp.purchase.application.dto.StockInItemReqDTO;
-import com.erp.purchase.application.dto.StockInItemRespDTO;
-import com.erp.purchase.application.dto.StockInReqDTO;
-import com.erp.purchase.application.dto.StockInRespDTO;
+import com.erp.purchase.domain.dto.StockInItemReqDTO;
+import com.erp.purchase.domain.dto.StockInItemRespDTO;
+import com.erp.purchase.domain.dto.StockInReqDTO;
+import com.erp.purchase.domain.dto.StockInRespDTO;
 import com.erp.purchase.domain.entity.StockIn;
 import com.erp.purchase.domain.entity.StockInItem;
-import com.erp.purchase.domain.entity.valueobject.StockInInfo;
-import com.erp.purchase.domain.entity.valueobject.StockInItemInfo;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
 import org.mapstruct.factory.Mappers;
-
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 采购入库单对象转换器
@@ -35,8 +29,18 @@ public interface StockInConvert {
      */
     @Mappings({
             @Mapping(target = "tenantId", ignore = true),
-            @Mapping(target = "stockInInfo", expression = "java(buildStockInInfo(stockInReqDTO))"),
-            @Mapping(target = "items", expression = "java(convertStockInItemList(stockInReqDTO.getItems()))")
+            @Mapping(target = "stockInInfo.stockInNo", source = "stockInNo"),
+            @Mapping(target = "stockInInfo.stockInDate", source = "stockInDate"),
+            @Mapping(target = "stockInInfo.supplierId", source = "supplierId"),
+            @Mapping(target = "stockInInfo.supplierName", source = "supplierName"),
+            @Mapping(target = "stockInInfo.purchaseOrderId", source = "purchaseOrderId"),
+            @Mapping(target = "stockInInfo.purchaseOrderNo", source = "purchaseOrderNo"),
+            @Mapping(target = "stockInInfo.warehouseId", source = "warehouseId"),
+            @Mapping(target = "stockInInfo.warehouseName", source = "warehouseName"),
+            @Mapping(target = "stockInInfo.status", source = "status"),
+            @Mapping(target = "stockInInfo.totalAmount", source = "totalAmount"),
+            @Mapping(target = "stockInInfo.remark", source = "remark"),
+            @Mapping(target = "items", source = "items")
     })
     StockIn stockInReqDTOToEntityConvert(StockInReqDTO stockInReqDTO);
 
@@ -58,51 +62,10 @@ public interface StockInConvert {
             @Mapping(target = "status", source = "stockInInfo.status"),
             @Mapping(target = "totalAmount", source = "stockInInfo.totalAmount"),
             @Mapping(target = "remark", source = "stockInInfo.remark"),
-            @Mapping(target = "items", expression = "java(convertStockInItemRespList(stockIn.getItems()))")
+            @Mapping(target = "createTime", source = "createTime")
     })
     StockInRespDTO stockInToDTO(StockIn stockIn);
 
-    /**
-     * 构建入库单信息值对象
-     *
-     * @param dto 采购入库单请求DTO
-     * @return 入库单信息值对象
-     */
-    default StockInInfo buildStockInInfo(StockInReqDTO dto) {
-        if (dto == null) {
-            return null;
-        }
-        return new StockInInfo(
-                dto.getStockInNo(),
-                dto.getStockInDate(),
-                dto.getSupplierId(),
-                dto.getSupplierName(),
-                dto.getPurchaseOrderId(),
-                dto.getPurchaseOrderNo(),
-                dto.getWarehouseId(),
-                dto.getWarehouseName(),
-                dto.getStatus(),
-                dto.getTotalAmount(),
-                dto.getRemark()
-        );
-    }
-
-    /**
-     * 转换入库明细列表
-     *
-     * @param itemDTOs 入库明细请求DTO列表
-     * @return 入库明细实体列表
-     */
-    default List<StockInItem> convertStockInItemList(List<StockInItemReqDTO> itemDTOs) {
-        if (itemDTOs == null) {
-            return new ArrayList<>();
-        }
-        List<StockInItem> items = new ArrayList<>();
-        for (StockInItemReqDTO itemDTO : itemDTOs) {
-            items.add(stockInItemReqDTOToEntity(itemDTO));
-        }
-        return items;
-    }
 
     /**
      * 将入库明细请求DTO转换为实体对象
@@ -112,49 +75,14 @@ public interface StockInConvert {
      */
     @Mappings({
             @Mapping(target = "stockInId", source = "stockInId"),
-            @Mapping(target = "stockInItemInfo", expression = "java(buildStockInItemInfo(itemDTO))")
+            @Mapping(target = "stockInItemInfo.materialId", source = "materialId"),
+            @Mapping(target = "stockInItemInfo.stockInQuantity", source = "stockInQuantity"),
+            @Mapping(target = "stockInItemInfo.unitPrice", source = "unitPrice"),
+            @Mapping(target = "stockInItemInfo.subtotal", source = "subtotal"),
+            @Mapping(target = "stockInItemInfo.batchNo", source = "batchNo")
     })
     StockInItem stockInItemReqDTOToEntity(StockInItemReqDTO itemDTO);
 
-    /**
-     * 构建入库明细信息值对象
-     *
-     * @param dto 入库明细请求DTO
-     * @return 入库明细信息值对象
-     */
-    default StockInItemInfo buildStockInItemInfo(StockInItemReqDTO dto) {
-        if (dto == null) {
-            return null;
-        }
-        BigDecimal subtotal = dto.getSubtotal();
-        if (subtotal == null && dto.getStockInQuantity() != null && dto.getUnitPrice() != null) {
-            subtotal = dto.getUnitPrice().multiply(dto.getStockInQuantity());
-        }
-        return new StockInItemInfo(
-                dto.getMaterialId(),
-                dto.getStockInQuantity(),
-                dto.getUnitPrice(),
-                subtotal,
-                dto.getBatchNo()
-        );
-    }
-
-    /**
-     * 转换入库明细实体列表为响应DTO列表
-     *
-     * @param items 入库明细实体列表
-     * @return 入库明细响应DTO列表
-     */
-    default List<StockInItemRespDTO> convertStockInItemRespList(List<StockInItem> items) {
-        if (items == null) {
-            return new ArrayList<>();
-        }
-        List<StockInItemRespDTO> itemDTOs = new ArrayList<>();
-        for (StockInItem item : items) {
-            itemDTOs.add(stockInItemToRespDTO(item));
-        }
-        return itemDTOs;
-    }
 
     /**
      * 将入库明细实体对象转换为响应DTO

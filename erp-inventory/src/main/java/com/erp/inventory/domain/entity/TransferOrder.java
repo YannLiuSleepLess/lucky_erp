@@ -1,10 +1,12 @@
 package com.erp.inventory.domain.entity;
 
+import com.erp.inventory.constant.TransferStatusConstant;
 import com.erp.inventory.domain.entity.valueobject.TransferInfo;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,39 +35,39 @@ public class TransferOrder implements Serializable {
 
     public void confirm() {
         if (transferInfo != null) {
-            this.transferInfo = new TransferInfo(
-                    transferInfo.getTransferNo(),
-                    transferInfo.getTransferDate(),
-                    transferInfo.getSourceWarehouseId(),
-                    transferInfo.getTargetWarehouseId(),
-                    2,
-                    transferInfo.getRemark()
-            );
+            this.transferInfo = TransferInfo.builder()
+                    .transferNo(transferInfo.getTransferNo())
+                    .transferDate(LocalDateTime.now())  // 确认时记录调拨时间
+                    .sourceWarehouseId(transferInfo.getSourceWarehouseId())
+                    .targetWarehouseId(transferInfo.getTargetWarehouseId())
+                    .status(TransferStatusConstant.STATUS_COMPLETED)
+                    .remark(transferInfo.getRemark())
+                    .build();
         }
     }
 
     public void cancel() {
         if (transferInfo != null) {
-            this.transferInfo = new TransferInfo(
-                    transferInfo.getTransferNo(),
-                    transferInfo.getTransferDate(),
-                    transferInfo.getSourceWarehouseId(),
-                    transferInfo.getTargetWarehouseId(),
-                    3,
-                    transferInfo.getRemark()
-            );
+            this.transferInfo = TransferInfo.builder()
+                    .transferNo(transferInfo.getTransferNo())
+                    .transferDate(transferInfo.getTransferDate())
+                    .sourceWarehouseId(transferInfo.getSourceWarehouseId())
+                    .targetWarehouseId(transferInfo.getTargetWarehouseId())
+                    .status(TransferStatusConstant.STATUS_CANCELLED)
+                    .remark(transferInfo.getRemark())
+                    .build();
         }
     }
 
     public boolean isConfirmable() {
-        if (transferInfo == null) {
+        if (transferInfo == null || transferInfo.getStatus() == null) {
             return false;
         }
-        return transferInfo.getStatus() == 1;
+        return transferInfo.getStatus() == TransferStatusConstant.STATUS_PENDING;
     }
 
     public boolean isValidTransfer() {
-        if (transferInfo == null) {
+        if (transferInfo == null || transferInfo.getSourceWarehouseId() == null) {
             return false;
         }
         return !transferInfo.getSourceWarehouseId().equals(transferInfo.getTargetWarehouseId());

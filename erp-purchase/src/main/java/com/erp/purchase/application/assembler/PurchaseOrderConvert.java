@@ -1,18 +1,12 @@
 package com.erp.purchase.application.assembler;
 
-import com.erp.purchase.application.dto.*;
+import com.erp.purchase.domain.dto.*;
 import com.erp.purchase.domain.entity.PurchaseOrder;
 import com.erp.purchase.domain.entity.PurchaseOrderItem;
-import com.erp.purchase.domain.entity.valueobject.OrderInfo;
-import com.erp.purchase.domain.entity.valueobject.OrderItemInfo;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
 import org.mapstruct.factory.Mappers;
-
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface PurchaseOrderConvert {
@@ -20,8 +14,15 @@ public interface PurchaseOrderConvert {
 
     @Mappings({
             @Mapping(target = "tenantId", ignore = true),
-            @Mapping(target = "orderInfo", expression = "java(buildOrderInfo(purchaseOrderReqDTO))"),
-            @Mapping(target = "items", expression = "java(convertOrderItemList(purchaseOrderReqDTO.getItems()))")
+            @Mapping(target = "orderInfo.orderNo", source = "orderNo"),
+            @Mapping(target = "orderInfo.purchaseDate", source = "purchaseDate"),
+            @Mapping(target = "orderInfo.supplierId", source = "supplierId"),
+            @Mapping(target = "orderInfo.supplierName", source = "supplierName"),
+            @Mapping(target = "orderInfo.status", source = "status"),
+            @Mapping(target = "orderInfo.totalAmount", source = "totalAmount"),
+            @Mapping(target = "orderInfo.remark", source = "remark"),
+            @Mapping(target = "orderInfo.sourceApplyId", source = "sourceApplyId"),
+            @Mapping(target = "items", source = "items")
     })
     PurchaseOrder purchaseOrderReqDTOToEntityConvert(PurchaseOrderReqDTO purchaseOrderReqDTO);
 
@@ -32,70 +33,20 @@ public interface PurchaseOrderConvert {
             @Mapping(target = "supplierName", source = "orderInfo.supplierName"),
             @Mapping(target = "status", source = "orderInfo.status"),
             @Mapping(target = "totalAmount", source = "orderInfo.totalAmount"),
-            @Mapping(target = "remark", source = "orderInfo.remark"),
-            @Mapping(target = "items", expression = "java(convertOrderItemRespList(purchaseOrder.getItems()))")
+            @Mapping(target = "remark", source = "orderInfo.remark")
     })
     PurchaseOrderRespDTO purchaseOrderToDTO(PurchaseOrder purchaseOrder);
 
-    default OrderInfo buildOrderInfo(PurchaseOrderReqDTO dto) {
-        if (dto == null) {
-            return null;
-        }
-        return new OrderInfo(
-                dto.getOrderNo(),
-                dto.getPurchaseDate(),
-                dto.getSupplierId(),
-                dto.getSupplierName(),
-                dto.getStatus(),
-                dto.getTotalAmount(),
-                dto.getRemark(),
-                dto.getSourceApplyId()
-        );
-    }
-
-    default List<PurchaseOrderItem> convertOrderItemList(List<PurchaseOrderItemReqDTO> itemDTOs) {
-        if (itemDTOs == null) {
-            return new ArrayList<>();
-        }
-        List<PurchaseOrderItem> items = new ArrayList<>();
-        for (PurchaseOrderItemReqDTO itemDTO : itemDTOs) {
-            items.add(purchaseOrderItemReqDTOToEntity(itemDTO));
-        }
-        return items;
-    }
 
     @Mappings({
             @Mapping(target = "purchaseOrderId", source = "purchaseOrderId"),
-            @Mapping(target = "orderItemInfo", expression = "java(buildOrderItemInfo(itemDTO))")
+            @Mapping(target = "orderItemInfo.materialId", source = "materialId"),
+            @Mapping(target = "orderItemInfo.quantity", source = "quantity"),
+            @Mapping(target = "orderItemInfo.unitPrice", source = "unitPrice"),
+            @Mapping(target = "orderItemInfo.subtotal", source = "subtotal")
     })
     PurchaseOrderItem purchaseOrderItemReqDTOToEntity(PurchaseOrderItemReqDTO itemDTO);
 
-    default OrderItemInfo buildOrderItemInfo(PurchaseOrderItemReqDTO dto) {
-        if (dto == null) {
-            return null;
-        }
-        BigDecimal subtotal = dto.getSubtotal();
-        if (subtotal == null && dto.getQuantity() != null && dto.getUnitPrice() != null) {
-            subtotal = dto.getUnitPrice().multiply(dto.getQuantity());
-        }
-        return new OrderItemInfo(
-                dto.getMaterialId(),
-                dto.getQuantity(),
-                dto.getUnitPrice(),
-                subtotal
-        );
-    }
-
-    default List<PurchaseOrderItemRespDTO> convertOrderItemRespList(List<PurchaseOrderItem> items) {
-        if (items == null) {
-            return new ArrayList<>();
-        }
-        List<PurchaseOrderItemRespDTO> itemDTOs = new ArrayList<>();
-        for (PurchaseOrderItem item : items) {
-            itemDTOs.add(purchaseOrderItemToRespDTO(item));
-        }
-        return itemDTOs;
-    }
 
     @Mappings({
             @Mapping(target = "purchaseOrderId", source = "purchaseOrderId"),

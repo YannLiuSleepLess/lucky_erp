@@ -14,6 +14,4 @@ public interface MenuRepository {
     List<Menu> findByParentId(Long parentId);
 
     List<Menu> findAll();
-
-    List<Menu> findByTenantId(Long tenantId);
 }

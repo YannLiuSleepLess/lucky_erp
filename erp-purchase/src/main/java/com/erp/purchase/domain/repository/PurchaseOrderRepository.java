@@ -1,7 +1,7 @@
 package com.erp.purchase.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.purchase.application.dto.req.PurchaseOrderPageQueryReqDTO;
+import com.erp.purchase.domain.dto.req.PurchaseOrderPageQueryReqDTO;
 import com.erp.purchase.domain.entity.PurchaseOrder;
 
 import java.util.List;
@@ -91,4 +91,13 @@ public interface PurchaseOrderRepository {
      * @return 采购订单聚合根，不存在则返回null
      */
     PurchaseOrder findByOrderNo(String orderNo);
+
+    /**
+     * 统计采购申请关联的订单状态
+     * <p>通过SQL聚合查询，返回订单总数、已审核数、已拒绝数</p>
+     *
+     * @param applyId 采购申请ID
+     * @return 包含totalCount、auditedCount、rejectedCount的Map
+     */
+    java.util.Map<String, Long> countOrderStatusByApplyId(Long applyId);
 }

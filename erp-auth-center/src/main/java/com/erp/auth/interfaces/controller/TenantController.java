@@ -1,7 +1,7 @@
 package com.erp.auth.interfaces.controller;
 
-import com.erp.auth.application.dto.TenantDTO;
 import com.erp.auth.application.service.TenantAppService;
+import com.erp.auth.domain.dto.TenantDTO;
 import com.erp.common.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

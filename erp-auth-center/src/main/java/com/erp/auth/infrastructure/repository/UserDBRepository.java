@@ -3,12 +3,14 @@ package com.erp.auth.infrastructure.repository;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.erp.auth.application.dto.req.UserPageQueryReqDTO;
+import com.erp.auth.domain.dto.req.UserPageQueryReqDTO;
 import com.erp.auth.domain.entity.User;
 import com.erp.auth.domain.repository.UserRepository;
 import com.erp.auth.infrastructure.convert.UserPoConvert;
 import com.erp.auth.infrastructure.mapper.UserMapper;
+import com.erp.auth.infrastructure.mapper.UserRoleMapper;
 import com.erp.auth.infrastructure.po.UserPO;
+import com.erp.auth.infrastructure.po.UserRolePO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
@@ -26,6 +28,7 @@ import java.util.stream.Collectors;
 public class UserDBRepository implements UserRepository {
 
     private final UserMapper userMapper;
+    private final UserRoleMapper userRoleMapper;
 
     @Override
     public User save(User user) {
@@ -44,9 +47,30 @@ public class UserDBRepository implements UserRepository {
     }
 
     @Override
+    public void assignRole(Long userId, Long roleId) {
+        if (userId == null || roleId == null) {
+            return;
+        }
+        // 单角色模型：先删除旧关联，再插入新关联
+        userMapper.deleteRolesByUserId(userId);
+
+        // 创建用户角色关联对象，利用 MyBatis-Plus 自动填充功能
+        UserRolePO userRole = new UserRolePO();
+        userRole.setUserId(userId);
+        userRole.setRoleId(roleId);
+        // tenantId、createTime、createdBy、deleted 等字段由 MyBatis-Plus 自动填充
+        userRoleMapper.insert(userRole);
+    }
+
+    @Override
     public User findById(Long id) {
         UserPO po = userMapper.selectById(id);
         return po != null ? UserPoConvert.INSTANCE.userPOToEntity(po) : null;
+    }
+
+    @Override
+    public List<Long> findRoleIdsByUserId(Long userId) {
+        return userMapper.selectRoleIdsByUserId(userId);
     }
 
     @Override

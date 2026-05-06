@@ -37,6 +37,12 @@ public class InventoryCheckPO extends BaseEntity {
     private Long warehouseId;
 
     /**
+     * 仓库名称（冗余字段）
+     */
+    @TableField("warehouse_name")
+    private String warehouseName;
+
+    /**
      * 状态（1：待确认，2：已完成）
      */
     @TableField("status")

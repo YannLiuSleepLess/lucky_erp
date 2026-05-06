@@ -68,7 +68,7 @@ public class StockInPO extends BaseEntity {
     private String warehouseName;
 
     /**
-     * 状态（1：待确认，2：已确认，3：已完成，4：已取消）
+     * 状态（1：待入库，2：已完成，3：已取消）
      */
     @TableField("status")
     private Integer status;

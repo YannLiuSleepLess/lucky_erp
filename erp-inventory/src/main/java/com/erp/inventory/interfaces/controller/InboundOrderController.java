@@ -2,11 +2,11 @@ package com.erp.inventory.interfaces.controller;
 
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
-import com.erp.inventory.application.dto.InboundOrderReqDTO;
-import com.erp.inventory.application.dto.InboundOrderRespDTO;
-import com.erp.inventory.application.dto.req.InboundOrderPageQueryReqDTO;
-import com.erp.inventory.application.dto.resp.InboundOrderItemDTO;
 import com.erp.inventory.application.service.InboundOrderAppService;
+import com.erp.inventory.domain.dto.InboundOrderReqDTO;
+import com.erp.inventory.domain.dto.InboundOrderRespDTO;
+import com.erp.inventory.domain.dto.req.InboundOrderPageQueryReqDTO;
+import com.erp.inventory.domain.dto.resp.InboundOrderItemDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

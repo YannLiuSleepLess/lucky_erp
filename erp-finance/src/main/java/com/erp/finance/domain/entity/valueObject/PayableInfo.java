@@ -1,6 +1,9 @@
 package com.erp.finance.domain.entity.valueObject;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -13,6 +16,9 @@ import java.util.Date;
  * @since 1.0
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class PayableInfo {
     /**
      * 应付账款编号
@@ -63,34 +69,4 @@ public class PayableInfo {
      * 状态：1-未付款，2-部分付款，3-已付款
      */
     private Integer status;
-
-    public PayableInfo() {
-    }
-
-    /**
-     * 构造应付账款信息对象
-     *
-     * @param payableNo       应付账款编号
-     * @param purchaseOrderId 采购订单ID
-     * @param purchaseOrderNo 采购订单编号
-     * @param supplierId      供应商ID
-     * @param supplierName    供应商名称
-     * @param payableAmount   应付金额
-     * @param paidAmount      已付金额
-     * @param unpaidAmount    未付金额
-     * @param dueDate         到期日期
-     * @param status          状态
-     */
-    public PayableInfo(String payableNo, Long purchaseOrderId, String purchaseOrderNo, Long supplierId, String supplierName, BigDecimal payableAmount, BigDecimal paidAmount, BigDecimal unpaidAmount, Date dueDate, Integer status) {
-        this.payableNo = payableNo;
-        this.purchaseOrderId = purchaseOrderId;
-        this.purchaseOrderNo = purchaseOrderNo;
-        this.supplierId = supplierId;
-        this.supplierName = supplierName;
-        this.payableAmount = payableAmount;
-        this.paidAmount = paidAmount;
-        this.unpaidAmount = unpaidAmount;
-        this.dueDate = dueDate;
-        this.status = status;
-    }
 }

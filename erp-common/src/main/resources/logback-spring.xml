@@ -42,7 +42,7 @@
                 <pattern>${LOG_PATTERN}</pattern>
                 <charset>UTF-8</charset>
             </encoder>
-            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
                 <fileNamePattern>${LOG_PATH}/${APP_NAME}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
                 <maxHistory>30</maxHistory>
                 <maxFileSize>100MB</maxFileSize>
@@ -57,7 +57,7 @@
                 <pattern>${LOG_PATTERN}</pattern>
                 <charset>UTF-8</charset>
             </encoder>
-            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
                 <fileNamePattern>${LOG_PATH}/${APP_NAME}-error.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
                 <maxHistory>30</maxHistory>
                 <maxFileSize>100MB</maxFileSize>
@@ -86,7 +86,7 @@
                 <pattern>${LOG_PATTERN}</pattern>
                 <charset>UTF-8</charset>
             </encoder>
-            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
                 <fileNamePattern>${LOG_PATH}/${APP_NAME}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
                 <maxHistory>60</maxHistory>
                 <maxFileSize>100MB</maxFileSize>
@@ -101,7 +101,7 @@
                 <pattern>${LOG_PATTERN}</pattern>
                 <charset>UTF-8</charset>
             </encoder>
-            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
                 <fileNamePattern>${LOG_PATH}/${APP_NAME}-error.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
                 <maxHistory>60</maxHistory>
                 <maxFileSize>100MB</maxFileSize>
@@ -130,11 +130,11 @@
                 <pattern>${LOG_PATTERN}</pattern>
                 <charset>UTF-8</charset>
             </encoder>
-            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
                 <fileNamePattern>${LOG_PATH}/${APP_NAME}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
-                <maxHistory>90</maxHistory>
-                <maxFileSize>500MB</maxFileSize>
-                <totalSizeCap>50GB</totalSizeCap>
+                <maxHistory>30</maxHistory>
+                <maxFileSize>200MB</maxFileSize>
+                <totalSizeCap>10GB</totalSizeCap>
             </rollingPolicy>
         </appender>
 
@@ -145,11 +145,11 @@
                 <pattern>${LOG_PATTERN}</pattern>
                 <charset>UTF-8</charset>
             </encoder>
-            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
                 <fileNamePattern>${LOG_PATH}/${APP_NAME}-error.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
-                <maxHistory>90</maxHistory>
-                <maxFileSize>500MB</maxFileSize>
-                <totalSizeCap>20GB</totalSizeCap>
+                <maxHistory>30</maxHistory>
+                <maxFileSize>200MB</maxFileSize>
+                <totalSizeCap>5GB</totalSizeCap>
             </rollingPolicy>
             <filter class="ch.qos.logback.classic.filter.LevelFilter">
                 <level>ERROR</level>
@@ -164,8 +164,18 @@
             <appender-ref ref="ERROR_FILE"/>
         </root>
 
-        <!-- 业务日志级别调整为INFO -->
-        <logger name="com.erp" level="INFO"/>
+        <!-- 业务日志级别调整为INFO，记录关键业务流程 -->
+        <logger name="com.erp" level="INFO" additivity="false">
+            <appender-ref ref="FILE"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </logger>
+
+        <!-- 第三方框架日志降级 -->
+        <logger name="org.springframework" level="WARN"/>
+        <logger name="org.apache.ibatis" level="WARN"/>
+        <logger name="com.baomidou.mybatisplus" level="WARN"/>
+        <logger name="com.alibaba.nacos" level="WARN"/>
+        <logger name="io.netty" level="WARN"/>
     </springProfile>
 
     <!-- 默认配置（未指定环境时） -->

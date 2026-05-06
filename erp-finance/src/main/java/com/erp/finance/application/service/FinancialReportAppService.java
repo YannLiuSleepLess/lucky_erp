@@ -2,9 +2,9 @@ package com.erp.finance.application.service;
 
 import com.erp.common.tenant.TenantContextHolder;
 import com.erp.finance.application.assembler.FinancialReportAssembler;
-import com.erp.finance.application.dto.BalanceSheetDTO;
-import com.erp.finance.application.dto.CashFlowStatementDTO;
-import com.erp.finance.application.dto.ProfitStatementDTO;
+import com.erp.finance.domain.dto.BalanceSheetDTO;
+import com.erp.finance.domain.dto.CashFlowStatementDTO;
+import com.erp.finance.domain.dto.ProfitStatementDTO;
 import com.erp.finance.domain.service.FinancialReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

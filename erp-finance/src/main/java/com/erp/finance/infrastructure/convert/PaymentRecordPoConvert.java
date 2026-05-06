@@ -1,11 +1,9 @@
 package com.erp.finance.infrastructure.convert;
 
 import com.erp.finance.domain.entity.PaymentRecord;
-import com.erp.finance.domain.entity.valueObject.PaymentInfo;
 import com.erp.finance.infrastructure.po.PaymentRecordPO;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.Named;
 import org.mapstruct.factory.Mappers;
 
 @Mapper
@@ -20,17 +18,10 @@ public interface PaymentRecordPoConvert {
     @Mapping(target = "remark", source = "paymentInfo.remark")
     PaymentRecordPO toPO(PaymentRecord paymentRecord);
 
-    @Mapping(target = "paymentInfo", source = ".", qualifiedByName = "toPaymentInfo")
+    @Mapping(target = "paymentInfo.paymentNo", source = "paymentNo")
+    @Mapping(target = "paymentInfo.paymentDate", source = "paymentDate")
+    @Mapping(target = "paymentInfo.paymentAmount", source = "paymentAmount")
+    @Mapping(target = "paymentInfo.paymentMethod", source = "paymentMethod")
+    @Mapping(target = "paymentInfo.remark", source = "remark")
     PaymentRecord toEntity(PaymentRecordPO po);
-
-    @Named("toPaymentInfo")
-    default PaymentInfo toPaymentInfo(PaymentRecordPO po) {
-        return new PaymentInfo(
-                po.getPaymentNo(),
-                po.getPaymentDate(),
-                po.getPaymentAmount(),
-                po.getPaymentMethod(),
-                po.getRemark()
-        );
-    }
 }

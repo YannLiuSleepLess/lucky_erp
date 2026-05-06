@@ -49,6 +49,11 @@ public class User {
      */
     private LocalDateTime createTime;
 
+    /**
+     * 所属角色ID（单角色模型）
+     */
+    private Long roleId;
+
     // 关联关系：一个User关联多个Role（多对多，通过中间表关联）
     // 注：在领域模型中，聚合根负责管理关联关系，但为了保持聚合的边界清晰，
     // 这里不直接维护Role集合，而是通过应用服务或领域服务来处理关联关系

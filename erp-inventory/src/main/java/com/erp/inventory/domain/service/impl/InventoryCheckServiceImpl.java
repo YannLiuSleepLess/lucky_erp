@@ -1,7 +1,10 @@
 package com.erp.inventory.domain.service.impl;
 
 import com.erp.common.exception.BusinessException;
+import com.erp.common.exception.ErrorCodeEnum;
 import com.erp.inventory.constant.InventoryStockStatusConstant;
+import com.erp.inventory.domain.dto.MaterialInfoDTO;
+import com.erp.inventory.domain.dto.WarehouseInfoDTO;
 import com.erp.inventory.domain.entity.Inventory;
 import com.erp.inventory.domain.entity.InventoryCheck;
 import com.erp.inventory.domain.entity.InventoryCheckItem;
@@ -9,11 +12,11 @@ import com.erp.inventory.domain.entity.valueobject.CheckItemInfo;
 import com.erp.inventory.domain.entity.valueobject.InventoryInfo;
 import com.erp.inventory.domain.repository.InventoryRepository;
 import com.erp.inventory.domain.service.InventoryCheckService;
-import com.erp.inventory.exception.InventoryErrorCodeEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -24,7 +27,7 @@ public class InventoryCheckServiceImpl implements InventoryCheckService {
     @Override
     public void executeCheck(InventoryCheck inventoryCheck) {
         if (inventoryCheck == null || inventoryCheck.getCheckInfo() == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.PARAMETER_ERROR.getCode(), InventoryErrorCodeEnum.PARAMETER_ERROR.getMessage());
+            throw new BusinessException(ErrorCodeEnum.VALIDATION_ERROR);
         }
         Long warehouseId = inventoryCheck.getCheckInfo().getWarehouseId();
 
@@ -58,9 +61,11 @@ public class InventoryCheckServiceImpl implements InventoryCheckService {
     }
 
     @Override
-    public void handleDiff(InventoryCheck inventoryCheck) {
+    public void handleDiff(InventoryCheck inventoryCheck,
+                           Map<Long, MaterialInfoDTO> materialMap,
+                           Map<Long, WarehouseInfoDTO> warehouseMap) {
         if (inventoryCheck == null || inventoryCheck.getCheckInfo() == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.PARAMETER_ERROR.getCode(), InventoryErrorCodeEnum.PARAMETER_ERROR.getMessage());
+            throw new BusinessException(ErrorCodeEnum.VALIDATION_ERROR);
         }
         Long warehouseId = inventoryCheck.getCheckInfo().getWarehouseId();
         Long tenantId = inventoryCheck.getTenantId();
@@ -80,14 +85,30 @@ public class InventoryCheckServiceImpl implements InventoryCheckService {
             Inventory inventory = inventoryRepository.findByMaterialIdAndWarehouseId(materialId, warehouseId);
             if (inventory == null) {
                 if (diffQuantity.compareTo(BigDecimal.ZERO) > 0) {
+                    // 计算库存状态：根据当前库存和安全库存的关系
+                    Integer stockStatus = calculateStockStatus(diffQuantity, new BigDecimal("20"));
+
+                    // 从传入的映射中获取冗余字段数据
+                    MaterialInfoDTO materialInfo = materialMap != null ? materialMap.get(materialId) : null;
+                    WarehouseInfoDTO warehouseInfo = warehouseMap != null ? warehouseMap.get(warehouseId) : null;
+
+                    String materialCode = materialInfo != null ? materialInfo.getMaterialCode() : null;
+                    String materialName = materialInfo != null ? materialInfo.getMaterialName() : null;
+                    String warehouseCode = warehouseInfo != null ? warehouseInfo.getWarehouseCode() : null;
+                    String warehouseName = warehouseInfo != null ? warehouseInfo.getWarehouseName() : null;
+
                     InventoryInfo inventoryInfo = new InventoryInfo(
                             materialId,
                             warehouseId,
                             diffQuantity,
                             new BigDecimal("20"),
-                            InventoryStockStatusConstant.STOCK_STATUS_NORMAL,
+                            stockStatus,
                             null,
-                            null
+                            null,
+                            materialCode,
+                            materialName,
+                            warehouseCode,
+                            warehouseName
                     );
                     inventory = new Inventory(null, tenantId, inventoryInfo);
                     inventoryRepository.save(inventory);
@@ -96,14 +117,26 @@ public class InventoryCheckServiceImpl implements InventoryCheckService {
                 if (diffQuantity.compareTo(BigDecimal.ZERO) > 0) {
                     inventory.increaseStock(diffQuantity);
                 } else {
-                    try {
-                        inventory.decreaseStock(diffQuantity.abs());
-                    } catch (IllegalArgumentException e) {
-                        throw new BusinessException(InventoryErrorCodeEnum.INVENTORY_INSUFFICIENT.getCode(), InventoryErrorCodeEnum.INVENTORY_INSUFFICIENT.getMessage());
-                    }
+                    inventory.decreaseStock(diffQuantity.abs());
                 }
                 inventoryRepository.update(inventory);
             }
         }
+    }
+
+    /**
+     * 计算库存状态
+     *
+     * @param currentQuantity 当前库存数量
+     * @param safetyStock     安全库存
+     * @return 库存状态：1-正常，2-低于安全库存，3-高于预警库存
+     */
+    private Integer calculateStockStatus(BigDecimal currentQuantity, BigDecimal safetyStock) {
+        if (currentQuantity.compareTo(safetyStock) < 0) {
+            return InventoryStockStatusConstant.STOCK_STATUS_LOW;
+        } else if (currentQuantity.compareTo(safetyStock.multiply(new BigDecimal("2"))) > 0) {
+            return InventoryStockStatusConstant.STOCK_STATUS_HIGH;
+        }
+        return InventoryStockStatusConstant.STOCK_STATUS_NORMAL;
     }
 }

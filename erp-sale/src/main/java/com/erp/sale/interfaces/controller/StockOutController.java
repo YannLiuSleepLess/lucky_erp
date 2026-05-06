@@ -2,11 +2,11 @@ package com.erp.sale.interfaces.controller;
 
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
-import com.erp.sale.application.dto.req.StockOutPageQueryReqDTO;
-import com.erp.sale.application.dto.req.StockOutReqDTO;
-import com.erp.sale.application.dto.resp.StockOutItemDTO;
-import com.erp.sale.application.dto.resp.StockOutRespDTO;
 import com.erp.sale.application.service.StockOutAppService;
+import com.erp.sale.domain.dto.req.StockOutPageQueryReqDTO;
+import com.erp.sale.domain.dto.req.StockOutReqDTO;
+import com.erp.sale.domain.dto.resp.StockOutItemDTO;
+import com.erp.sale.domain.dto.resp.StockOutRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

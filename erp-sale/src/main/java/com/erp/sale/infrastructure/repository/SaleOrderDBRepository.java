@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.sale.application.dto.req.SaleOrderPageQueryReqDTO;
+import com.erp.sale.domain.dto.req.SaleOrderPageQueryReqDTO;
 import com.erp.sale.domain.entity.SaleOrder;
 import com.erp.sale.domain.repository.SaleOrderRepository;
 import com.erp.sale.infrastructure.convert.SaleOrderConvert;
@@ -43,6 +43,8 @@ public class SaleOrderDBRepository implements SaleOrderRepository {
         if (saleOrder.getItems() != null && !saleOrder.getItems().isEmpty()) {
             List<SaleOrderItemPO> itemPOs = SaleOrderConvert.INSTANCE.saleOrderItemsToPOs(saleOrder);
             for (SaleOrderItemPO itemPO : itemPOs) {
+                // 设置外键：销售订单ID
+                itemPO.setSaleOrderId(saleOrderPO.getId());
                 if (itemPO.getId() == null) {
                     saleOrderItemMapper.insert(itemPO);
                 } else {

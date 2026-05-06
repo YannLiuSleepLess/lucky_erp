@@ -5,31 +5,28 @@ spring:
     name: erp-sale
   config:
     import:
+      - optional:nacos:erp-middleware.yml
       - optional:nacos:erp-sale.yml
-  rabbitmq:
-    host: 192.168.137.129
-    port: 5672
-    username: guest
-    password: guest
-    virtual-host: /
-  data:
-    redis:
-      host: 192.168.137.129
-      port: 6379
-      database: 0
   cloud:
     nacos:
       discovery:
-        enabled: true
-        server-addr: 192.168.137.129:8848
-        namespace: erp-dev
+        server-addr: ${NACOS_SERVER_ADDR:192.168.137.129:8848}
+        namespace: erp-${spring.profiles.active:dev}
         service: erp-sale
+        # Nacos注册IP由环境变量NACOS_REGISTER_IP或对应Profile配置决定
       config:
-        server-addr: 192.168.137.129:8848
-        namespace: erp-dev
+        server-addr: ${NACOS_SERVER_ADDR:192.168.137.129:8848}
+        namespace: erp-${spring.profiles.active:dev}
         file-extension: yml
   mvc:
     throw-exception-if-no-handler-found: true
+
+# Outbox Pattern 定时任务配置
+erp:
+  mq:
+    outbox:
+      enabled: true  # 启用本地消息表定时发送任务
+      scan-interval: 60000  # 扫描间隔：1分钟
 
 server:
   port: 8084

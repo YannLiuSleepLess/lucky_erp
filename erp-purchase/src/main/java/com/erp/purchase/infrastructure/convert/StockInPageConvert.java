@@ -1,6 +1,6 @@
 package com.erp.purchase.infrastructure.convert;
 
-import com.erp.purchase.application.dto.StockInItemDTO;
+import com.erp.purchase.domain.dto.StockInItemDTO;
 import com.erp.purchase.infrastructure.po.StockInPO;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;

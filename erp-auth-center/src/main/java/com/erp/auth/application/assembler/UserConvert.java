@@ -1,6 +1,6 @@
 package com.erp.auth.application.assembler;
 
-import com.erp.auth.application.dto.UserDTO;
+import com.erp.auth.domain.dto.UserDTO;
 import com.erp.auth.domain.entity.User;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -35,6 +35,7 @@ public interface UserConvert {
     @Mapping(source = "status", target = "status")
     @Mapping(source = "deptId", target = "deptId")
     @Mapping(source = "tenantId", target = "tenantId")
+    @Mapping(source = "roleId", target = "roleId")
     User userDTOToEntityConvert(UserDTO userDTO);
 
     /**
@@ -54,5 +55,6 @@ public interface UserConvert {
     @Mapping(source = "deptId", target = "deptId")
     @Mapping(source = "tenantId", target = "tenantId")
     @Mapping(source = "createTime", target = "createTime")
+    @Mapping(source = "roleId", target = "roleId")
     UserDTO userToDTO(User user);
 }

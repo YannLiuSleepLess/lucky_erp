@@ -1,6 +1,6 @@
 package com.erp.sale.infrastructure.convert;
 
-import com.erp.sale.application.dto.resp.SaleQuoteItemDTO;
+import com.erp.sale.domain.dto.resp.SaleQuoteItemDTO;
 import com.erp.sale.domain.entity.SaleQuote;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -32,6 +32,8 @@ public interface SaleQuotePageConvert {
             @Mapping(target = "quoteNo", source = "quoteInfo.quoteNo"),
             @Mapping(target = "quoteDate", source = "quoteInfo.quoteDate"),
             @Mapping(target = "customerId", source = "quoteInfo.customerId"),
+            @Mapping(target = "customerName", source = "quoteInfo.customerName"),
+            @Mapping(target = "status", source = "quoteInfo.status"),
             @Mapping(target = "validityPeriod", source = "quoteInfo.validityPeriod"),
             @Mapping(target = "remark", source = "quoteInfo.remark")
     })

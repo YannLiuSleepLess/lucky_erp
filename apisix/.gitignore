@@ -1,0 +1,6 @@
+# Docker
+*.log
+
+# APISIX
+etcd-data/
+logs/

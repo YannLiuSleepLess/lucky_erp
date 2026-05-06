@@ -1,6 +1,9 @@
 package com.erp.finance.domain.entity.valueObject;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -13,6 +16,9 @@ import java.util.Date;
  * @since 1.0
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class ReceivableInfo {
     /**
      * 应收账款编号
@@ -28,6 +34,16 @@ public class ReceivableInfo {
      * 客户ID
      */
     private Long customerId;
+
+    /**
+     * 客户名称（冗余字段）
+     */
+    private String customerName;
+
+    /**
+     * 销售订单编号（冗余字段）
+     */
+    private String saleOrderNo;
 
     /**
      * 应收金额
@@ -54,29 +70,5 @@ public class ReceivableInfo {
      */
     private Integer status;
 
-    public ReceivableInfo() {
-    }
 
-    /**
-     * 构造应收账款信息对象
-     *
-     * @param receivableNo      应收账款编号
-     * @param saleOrderId       销售订单ID
-     * @param customerId        客户ID
-     * @param receivableAmount  应收金额
-     * @param collectedAmount   已收金额
-     * @param uncollectedAmount 未收金额
-     * @param dueDate           到期日期
-     * @param status            状态
-     */
-    public ReceivableInfo(String receivableNo, Long saleOrderId, Long customerId, BigDecimal receivableAmount, BigDecimal collectedAmount, BigDecimal uncollectedAmount, Date dueDate, Integer status) {
-        this.receivableNo = receivableNo;
-        this.saleOrderId = saleOrderId;
-        this.customerId = customerId;
-        this.receivableAmount = receivableAmount;
-        this.collectedAmount = collectedAmount;
-        this.uncollectedAmount = uncollectedAmount;
-        this.dueDate = dueDate;
-        this.status = status;
-    }
 }

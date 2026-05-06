@@ -2,8 +2,8 @@ package com.erp.auth.application.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.erp.auth.application.assembler.UserConvert;
-import com.erp.auth.application.dto.UserDTO;
-import com.erp.auth.application.dto.req.UserPageQueryReqDTO;
+import com.erp.auth.domain.dto.UserDTO;
+import com.erp.auth.domain.dto.req.UserPageQueryReqDTO;
 import com.erp.auth.domain.entity.Dept;
 import com.erp.auth.domain.entity.User;
 import com.erp.auth.domain.entity.valueobject.LoginInfo;
@@ -101,7 +101,13 @@ public class UserAppService {
 
         User user = UserConvert.INSTANCE.userDTOToEntityConvert(dto);
         user = userRepository.save(user);
-        // 后续可以添加角色分配、权限绑定等逻辑
+
+        // 处理角色分配（单角色模型）
+        if (dto.getRoleId() != null) {
+            userRepository.assignRole(user.getId(), dto.getRoleId());
+            log.info("为用户 [{}] 分配角色: roleId={}", user.getId(), dto.getRoleId());
+        }
+
         return UserConvert.INSTANCE.userToDTO(user);
     }
 
@@ -157,6 +163,12 @@ public class UserAppService {
         }
 
         UserDTO userDTO = UserConvert.INSTANCE.userToDTO(user);
+
+        // 查询并设置用户关联的角色ID（单角色模型取第一个）
+        List<Long> roleIds = userRepository.findRoleIdsByUserId(user.getId());
+        if (roleIds != null && !roleIds.isEmpty()) {
+            userDTO.setRoleId(roleIds.get(0));
+        }
 
         // 根据deptId查询部门名称
         if (user.getDeptId() != null) {

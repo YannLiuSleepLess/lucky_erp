@@ -17,7 +17,14 @@ public interface TransferOrderPoConvert {
 
     @Mappings({
             @Mapping(target = "items", ignore = true),
-            @Mapping(target = "transferInfo", expression = "java(new TransferInfo(transferOrderPO.getTransferNo(), transferOrderPO.getTransferDate(), transferOrderPO.getSourceWarehouseId(), transferOrderPO.getTargetWarehouseId(), transferOrderPO.getStatus(), transferOrderPO.getRemark()))")
+            @Mapping(target = "transferInfo.transferNo", source = "transferNo"),
+            @Mapping(target = "transferInfo.transferDate", source = "transferDate"),
+            @Mapping(target = "transferInfo.sourceWarehouseId", source = "sourceWarehouseId"),
+            @Mapping(target = "transferInfo.targetWarehouseId", source = "targetWarehouseId"),
+            @Mapping(target = "transferInfo.sourceWarehouseName", source = "sourceWarehouseName"),
+            @Mapping(target = "transferInfo.targetWarehouseName", source = "targetWarehouseName"),
+            @Mapping(target = "transferInfo.status", source = "status"),
+            @Mapping(target = "transferInfo.remark", source = "remark")
     })
     TransferOrder transferOrderPOToEntity(TransferOrderPO transferOrderPO);
 
@@ -37,6 +44,8 @@ public interface TransferOrderPoConvert {
             @Mapping(target = "transferDate", source = "transferInfo.transferDate"),
             @Mapping(target = "sourceWarehouseId", source = "transferInfo.sourceWarehouseId"),
             @Mapping(target = "targetWarehouseId", source = "transferInfo.targetWarehouseId"),
+            @Mapping(target = "sourceWarehouseName", source = "transferInfo.sourceWarehouseName"),
+            @Mapping(target = "targetWarehouseName", source = "transferInfo.targetWarehouseName"),
             @Mapping(target = "status", source = "transferInfo.status"),
             @Mapping(target = "remark", source = "transferInfo.remark")
     })
@@ -55,7 +64,10 @@ public interface TransferOrderPoConvert {
     }
 
     @Mappings({
-            @Mapping(target = "transferItemInfo", expression = "java(new TransferItemInfo(transferOrderItemPO.getMaterialId(), transferOrderItemPO.getTransferQuantity(), transferOrderItemPO.getBatchNo(), transferOrderItemPO.getLocationNo()))")
+            @Mapping(target = "transferItemInfo.materialId", source = "materialId"),
+            @Mapping(target = "transferItemInfo.transferQuantity", source = "transferQuantity"),
+            @Mapping(target = "transferItemInfo.batchNo", source = "batchNo"),
+            @Mapping(target = "transferItemInfo.locationNo", source = "locationNo")
     })
     TransferOrderItem transferOrderItemPOToEntity(TransferOrderItemPO transferOrderItemPO);
 

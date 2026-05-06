@@ -1,7 +1,7 @@
 package com.erp.basic.application.assembler;
 
-import com.erp.basic.application.dto.WarehouseReqDTO;
-import com.erp.basic.application.dto.WarehouseRespDTO;
+import com.erp.basic.domain.dto.WarehouseReqDTO;
+import com.erp.basic.domain.dto.WarehouseRespDTO;
 import com.erp.basic.domain.entity.Warehouse;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

@@ -1,11 +1,9 @@
 package com.erp.finance.infrastructure.convert;
 
 import com.erp.finance.domain.entity.CollectionRecord;
-import com.erp.finance.domain.entity.valueObject.CollectionInfo;
 import com.erp.finance.infrastructure.po.CollectionRecordPO;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.Named;
 import org.mapstruct.factory.Mappers;
 
 @Mapper
@@ -20,17 +18,10 @@ public interface CollectionRecordPoConvert {
     @Mapping(target = "remark", source = "collectionInfo.remark")
     CollectionRecordPO toPO(CollectionRecord collectionRecord);
 
-    @Mapping(target = "collectionInfo", source = ".", qualifiedByName = "toCollectionInfo")
+    @Mapping(target = "collectionInfo.collectionNo", source = "collectionNo")
+    @Mapping(target = "collectionInfo.collectionDate", source = "collectionDate")
+    @Mapping(target = "collectionInfo.collectionAmount", source = "collectionAmount")
+    @Mapping(target = "collectionInfo.collectionMethod", source = "collectionMethod")
+    @Mapping(target = "collectionInfo.remark", source = "remark")
     CollectionRecord toEntity(CollectionRecordPO po);
-
-    @Named("toCollectionInfo")
-    default CollectionInfo toCollectionInfo(CollectionRecordPO po) {
-        return new CollectionInfo(
-                po.getCollectionNo(),
-                po.getCollectionDate(),
-                po.getCollectionAmount(),
-                po.getCollectionMethod(),
-                po.getRemark()
-        );
-    }
 }

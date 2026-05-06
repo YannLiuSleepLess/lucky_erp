@@ -3,8 +3,10 @@ package com.erp.basic.infrastructure.repository;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.erp.basic.application.dto.req.MaterialPageQueryReqDTO;
+import com.erp.basic.domain.dto.DefaultSupplierInfoDTO;
+import com.erp.basic.domain.dto.req.MaterialPageQueryReqDTO;
 import com.erp.basic.domain.entity.Material;
+import com.erp.basic.domain.entity.MaterialSupplierRelation;
 import com.erp.basic.domain.repository.MaterialRepository;
 import com.erp.basic.infrastructure.convert.MaterialPoConvert;
 import com.erp.basic.infrastructure.convert.MaterialSupplierRelationPoConvert;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -89,7 +92,7 @@ public class MaterialDBRepository implements MaterialRepository {
 
         // 查询供应商关系
         List<MaterialSupplierRelationPO> relationPOs = materialSupplierRelationMapper.selectByMaterialId(id);
-        List<com.erp.basic.domain.entity.MaterialSupplierRelation> relations =
+        List<MaterialSupplierRelation> relations =
                 MaterialSupplierRelationPoConvert.INSTANCE.poListToEntityList(relationPOs);
 
         Material material = MaterialPoConvert.INSTANCE.materialPOToEntity(materialPO);
@@ -293,7 +296,7 @@ public class MaterialDBRepository implements MaterialRepository {
                     // 查询该物料的供应商关系
                     List<MaterialSupplierRelationPO> relationPOs =
                             materialSupplierRelationMapper.selectByMaterialId(po.getId());
-                    List<com.erp.basic.domain.entity.MaterialSupplierRelation> relations =
+                    List<MaterialSupplierRelation> relations =
                             MaterialSupplierRelationPoConvert.INSTANCE.poListToEntityList(relationPOs);
                     material.setSupplierRelations(relations);
                     return material;
@@ -313,5 +316,16 @@ public class MaterialDBRepository implements MaterialRepository {
         wrapper.eq(MaterialSupplierRelationPO::getMaterialId, materialId);
         wrapper.eq(MaterialSupplierRelationPO::getSupplierId, supplierId);
         materialSupplierRelationMapper.delete(wrapper);
+    }
+
+    @Override
+    public List<DefaultSupplierInfoDTO> batchGetDefaultSupplierInfo(List<Long> materialIds) {
+        if (materialIds == null || materialIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // 使用Mapper XML中的联表查询
+        Long tenantId = TenantContextHolder.getTenantId();
+        return materialSupplierRelationMapper.batchGetDefaultSupplierInfo(materialIds, tenantId);
     }
 }

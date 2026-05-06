@@ -4,16 +4,14 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.erp.common.exception.BusinessException;
 import com.erp.common.result.PageResult;
 import com.erp.purchase.application.assembler.StockInConvert;
-import com.erp.purchase.application.dto.StockInItemDTO;
-import com.erp.purchase.application.dto.StockInItemRespDTO;
-import com.erp.purchase.application.dto.StockInReqDTO;
-import com.erp.purchase.application.dto.StockInRespDTO;
-import com.erp.purchase.application.dto.req.StockInPageQueryReqDTO;
 import com.erp.purchase.constant.StockInStatusConstant;
+import com.erp.purchase.domain.dto.*;
+import com.erp.purchase.domain.dto.req.StockInPageQueryReqDTO;
 import com.erp.purchase.domain.entity.StockIn;
+import com.erp.purchase.domain.entity.StockInItem;
 import com.erp.purchase.domain.entity.valueobject.StockInInfo;
+import com.erp.purchase.domain.repository.BasicDataRepository;
 import com.erp.purchase.domain.repository.StockInRepository;
-import com.erp.purchase.domain.service.MaterialSupplierDomainService;
 import com.erp.purchase.exception.PurchaseErrorCodeEnum;
 import com.erp.purchase.infrastructure.convert.StockInPageConvert;
 import com.erp.purchase.infrastructure.po.StockInPO;
@@ -36,7 +34,7 @@ import java.util.stream.Collectors;
 public class StockInAppService {
 
     private final StockInRepository stockInRepository;
-    private final MaterialSupplierDomainService materialSupplierDomainService;
+    private final BasicDataRepository basicDataRepository;
 
     /**
      * 创建采购入库单
@@ -48,7 +46,7 @@ public class StockInAppService {
     public void createStockIn(StockInReqDTO reqDTO) {
         // 校验明细项
         if (reqDTO.getItems() == null || reqDTO.getItems().isEmpty()) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "入库明细不能为空");
+            throw new BusinessException(PurchaseErrorCodeEnum.STOCK_IN_ITEMS_REQUIRED);
         }
 
         StockIn stockIn = StockInConvert.INSTANCE.stockInReqDTOToEntityConvert(reqDTO);
@@ -64,24 +62,24 @@ public class StockInAppService {
     @Transactional(rollbackFor = Exception.class)
     public void updateStockIn(StockInReqDTO reqDTO) {
         if (reqDTO.getId() == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "入库单ID不能为空");
+            throw new BusinessException(PurchaseErrorCodeEnum.STOCK_IN_ID_REQUIRED);
         }
 
         StockIn existingStockIn = stockInRepository.findById(reqDTO.getId());
         if (existingStockIn == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "入库单不存在");
+            throw new BusinessException(PurchaseErrorCodeEnum.STOCK_IN_NOT_FOUND);
         }
 
-        // 已确认的入库单不允许修改（状态为2-已确认及以上）
+        // 已完成的入库单不允许修改（状态为2-已完成及以上）
         if (existingStockIn.getStockInInfo() != null &&
                 existingStockIn.getStockInInfo().getStatus() != null &&
-                existingStockIn.getStockInInfo().getStatus() >= StockInStatusConstant.STATUS_CONFIRMED) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "入库单已确认，不允许修改");
+                existingStockIn.getStockInInfo().getStatus() >= StockInStatusConstant.STATUS_COMPLETED) {
+            throw new BusinessException(PurchaseErrorCodeEnum.STOCK_IN_ALREADY_CONFIRMED);
         }
 
         // 校验明细项
         if (reqDTO.getItems() == null || reqDTO.getItems().isEmpty()) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "入库明细不能为空");
+            throw new BusinessException(PurchaseErrorCodeEnum.STOCK_IN_ITEMS_REQUIRED);
         }
 
         // 更新主表信息（保持原状态）
@@ -101,8 +99,13 @@ public class StockInAppService {
         existingStockIn.updateStockInInfo(newInfo);
 
         // 更新明细项
-        List<com.erp.purchase.domain.entity.StockInItem> items =
-                StockInConvert.INSTANCE.convertStockInItemList(reqDTO.getItems());
+        List<StockInItem> items = reqDTO.getItems().stream()
+                .map(itemDTO -> {
+                    StockInItem item =
+                            StockInConvert.INSTANCE.stockInItemReqDTOToEntity(itemDTO);
+                    return item;
+                })
+                .collect(Collectors.toList());
         existingStockIn.setItems(items);
 
         stockInRepository.update(existingStockIn);
@@ -118,7 +121,7 @@ public class StockInAppService {
     public void deleteStockIn(Long id) {
         StockIn stockIn = stockInRepository.findById(id);
         if (stockIn == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "入库单不存在");
+            throw new BusinessException(PurchaseErrorCodeEnum.STOCK_IN_NOT_FOUND);
         }
         stockInRepository.deleteById(id);
     }
@@ -134,7 +137,7 @@ public class StockInAppService {
     public StockInRespDTO getStockInById(Long id) {
         StockIn stockIn = stockInRepository.findById(id);
         if (stockIn == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "入库单不存在");
+            throw new BusinessException(PurchaseErrorCodeEnum.STOCK_IN_NOT_FOUND);
         }
 
         // 转换为DTO
@@ -146,14 +149,14 @@ public class StockInAppService {
                 .distinct()
                 .toList();
 
-        // 通过领域服务批量查询物料信息
-        Map<Long, MaterialSupplierDomainService.MaterialInfo> materialMap =
-                materialSupplierDomainService.batchQueryMaterials(materialIds);
+        // 通过仓储批量查询物料信息
+        Map<Long, MaterialInfoDTO> materialMap =
+                basicDataRepository.batchQueryMaterials(materialIds);
 
         // 填充明细中的物料信息
         if (respDTO.getItems() != null && materialMap != null) {
             for (StockInItemRespDTO itemDTO : respDTO.getItems()) {
-                MaterialSupplierDomainService.MaterialInfo material = materialMap.get(itemDTO.getMaterialId());
+                MaterialInfoDTO material = materialMap.get(itemDTO.getMaterialId());
                 if (material != null) {
                     itemDTO.setMaterialCode(material.getMaterialCode());
                     itemDTO.setMaterialName(material.getMaterialName());
@@ -236,22 +239,6 @@ public class StockInAppService {
     }
 
     /**
-     * 确认采购入库单
-     *
-     * @param id 采购入库单ID
-     * @throws BusinessException 当采购入库单不存在时抛出业务异常
-     */
-    @Transactional(rollbackFor = Exception.class)
-    public void confirmStockIn(Long id) {
-        StockIn stockIn = stockInRepository.findById(id);
-        if (stockIn == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "入库单不存在");
-        }
-        stockIn.confirm();
-        stockInRepository.update(stockIn);
-    }
-
-    /**
      * 完成采购入库单
      *
      * @param id 采购入库单ID
@@ -261,7 +248,7 @@ public class StockInAppService {
     public void completeStockIn(Long id) {
         StockIn stockIn = stockInRepository.findById(id);
         if (stockIn == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "入库单不存在");
+            throw new BusinessException(PurchaseErrorCodeEnum.STOCK_IN_NOT_FOUND);
         }
         stockIn.complete();
         stockInRepository.update(stockIn);
@@ -277,7 +264,7 @@ public class StockInAppService {
     public void cancelStockIn(Long id) {
         StockIn stockIn = stockInRepository.findById(id);
         if (stockIn == null) {
-            throw new BusinessException(PurchaseErrorCodeEnum.PARAMETER_ERROR.getCode(), "入库单不存在");
+            throw new BusinessException(PurchaseErrorCodeEnum.STOCK_IN_NOT_FOUND);
         }
         stockIn.cancel();
         stockInRepository.update(stockIn);

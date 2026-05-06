@@ -1,10 +1,10 @@
 package com.erp.inventory.domain.service.impl;
 
 import com.erp.common.exception.BusinessException;
+import com.erp.common.exception.ErrorCodeEnum;
 import com.erp.inventory.domain.entity.Inventory;
 import com.erp.inventory.domain.repository.InventoryRepository;
 import com.erp.inventory.domain.service.InventoryWarningService;
-import com.erp.inventory.exception.InventoryErrorCodeEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,7 +37,7 @@ public class InventoryWarningServiceImpl implements InventoryWarningService {
     @Override
     public boolean checkMaterialStock(Long materialId, Long warehouseId) {
         if (materialId == null || warehouseId == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.PARAMETER_ERROR.getCode(), InventoryErrorCodeEnum.PARAMETER_ERROR.getMessage());
+            throw new BusinessException(ErrorCodeEnum.VALIDATION_ERROR);
         }
         Inventory inventory = inventoryRepository.findByMaterialIdAndWarehouseId(materialId, warehouseId);
         if (inventory == null) {

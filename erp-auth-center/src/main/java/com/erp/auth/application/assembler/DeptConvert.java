@@ -1,6 +1,6 @@
 package com.erp.auth.application.assembler;
 
-import com.erp.auth.application.dto.DeptDTO;
+import com.erp.auth.domain.dto.DeptDTO;
 import com.erp.auth.domain.entity.Dept;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

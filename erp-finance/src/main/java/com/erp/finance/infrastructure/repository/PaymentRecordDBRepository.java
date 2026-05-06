@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.finance.application.dto.req.PaymentRecordPageQueryReqDTO;
+import com.erp.finance.domain.dto.req.PaymentRecordPageQueryReqDTO;
 import com.erp.finance.domain.entity.PaymentRecord;
 import com.erp.finance.domain.repository.PaymentRecordRepository;
 import com.erp.finance.infrastructure.convert.PaymentRecordPoConvert;
@@ -122,5 +122,10 @@ public class PaymentRecordDBRepository implements PaymentRecordRepository {
                 wrapper.orderByDesc(PaymentRecordPO::getCreateTime);
                 break;
         }
+    }
+
+    @Override
+    public java.math.BigDecimal sumMonthlyPaymentAmount(Long tenantId, java.util.Date startDate, java.util.Date endDate) {
+        return paymentRecordMapper.sumMonthlyPaymentAmount(tenantId, startDate, endDate);
     }
 }

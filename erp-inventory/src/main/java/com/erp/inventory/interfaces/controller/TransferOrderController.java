@@ -2,10 +2,11 @@ package com.erp.inventory.interfaces.controller;
 
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
-import com.erp.inventory.application.dto.TransferOrderReqDTO;
-import com.erp.inventory.application.dto.TransferOrderRespDTO;
-import com.erp.inventory.application.dto.req.TransferOrderPageQueryReqDTO;
 import com.erp.inventory.application.service.TransferOrderAppService;
+import com.erp.inventory.domain.dto.TransferOrderReqDTO;
+import com.erp.inventory.domain.dto.TransferOrderRespDTO;
+import com.erp.inventory.domain.dto.req.TransferOrderPageQueryReqDTO;
+import com.erp.inventory.domain.dto.resp.TransferOrderItemDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -85,8 +86,8 @@ public class TransferOrderController {
 
     @Operation(summary = "分页查询调拨单", description = "根据条件分页查询调拨单列表，支持调拨单号、源仓库、目标仓库、状态、日期范围等条件")
     @PostMapping("/page")
-    public R<PageResult<TransferOrderRespDTO>> pageQuery(@Valid @RequestBody TransferOrderPageQueryReqDTO queryReqDTO) {
-        PageResult<TransferOrderRespDTO> pageResult = transferOrderAppService.pageQueryTransferOrder(queryReqDTO);
+    public R<PageResult<TransferOrderItemDTO>> pageQuery(@Valid @RequestBody TransferOrderPageQueryReqDTO queryReqDTO) {
+        PageResult<TransferOrderItemDTO> pageResult = transferOrderAppService.pageQueryTransferOrder(queryReqDTO);
         return R.ok(pageResult);
     }
 }

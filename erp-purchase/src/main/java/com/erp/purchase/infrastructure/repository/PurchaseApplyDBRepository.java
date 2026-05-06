@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.purchase.application.dto.req.PurchaseApplyPageQueryReqDTO;
+import com.erp.purchase.domain.dto.req.PurchaseApplyPageQueryReqDTO;
 import com.erp.purchase.domain.entity.PurchaseApply;
 import com.erp.purchase.domain.repository.PurchaseApplyRepository;
 import com.erp.purchase.infrastructure.convert.PurchaseApplyPoConvert;

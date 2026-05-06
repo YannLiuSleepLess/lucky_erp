@@ -55,4 +55,21 @@ public class SaleMQConfig {
                 .to(topicExchange)
                 .with(RabbitMQConstants.OUTBOUND_CONFIRMED_ROUTING_KEY);
     }
+
+    /**
+     * 绑定收款完成事件到销售队列
+     * 财务收款完成后通知销售模块更新订单状态
+     * <p>使用主题交换机 + 精确路由键匹配</p>
+     *
+     * @param saleQueue     销售队列
+     * @param topicExchange 主题交换机
+     * @return 绑定关系
+     */
+    @Bean
+    public Binding collectionCompletedToSaleBinding(@Qualifier("saleQueue") Queue saleQueue,
+                                                    TopicExchange topicExchange) {
+        return BindingBuilder.bind(saleQueue)
+                .to(topicExchange)
+                .with(RabbitMQConstants.COLLECTION_COMPLETED_ROUTING_KEY);
+    }
 }

@@ -1,7 +1,7 @@
 package com.erp.sale.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.sale.application.dto.req.SaleQuotePageQueryReqDTO;
+import com.erp.sale.domain.dto.req.SaleQuotePageQueryReqDTO;
 import com.erp.sale.domain.entity.SaleQuote;
 
 import java.util.List;
@@ -14,12 +14,20 @@ import java.util.List;
  */
 public interface SaleQuoteRepository {
     /**
-     * 保存销售报价单
+     * 新增销售报价单
      *
      * @param saleQuote 销售报价实体
-     * @return 保存后的销售报价实体
+     * @return 新增后的销售报价实体
      */
-    SaleQuote save(SaleQuote saleQuote);
+    SaleQuote insert(SaleQuote saleQuote);
+
+    /**
+     * 更新销售报价单
+     *
+     * @param saleQuote 销售报价实体
+     * @return 更新后的销售报价实体
+     */
+    SaleQuote update(SaleQuote saleQuote);
 
     /**
      * 根据ID删除销售报价单
@@ -60,4 +68,12 @@ public interface SaleQuoteRepository {
      * @return 销售报价分页数据
      */
     IPage<SaleQuote> pageQuery(SaleQuotePageQueryReqDTO queryReqDTO);
+
+    /**
+     * 更新报价单状态
+     *
+     * @param id     报价单ID
+     * @param status 新状态
+     */
+    void updateStatus(Long id, Integer status);
 }

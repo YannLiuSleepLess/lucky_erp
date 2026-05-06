@@ -9,21 +9,19 @@ package com.erp.finance.constant;
  */
 public final class FinanceStatusConstant {
 
-    private FinanceStatusConstant() {
-    }
-
     /**
      * 应收/应付状态：未结清
      */
     public static final int STATUS_UNPAID = 1;
-
     /**
      * 应收/应付状态：部分结清
      */
     public static final int STATUS_PARTIAL = 2;
-
     /**
      * 应收/应付状态：已结清
      */
     public static final int STATUS_PAID = 3;
+
+    private FinanceStatusConstant() {
+    }
 }

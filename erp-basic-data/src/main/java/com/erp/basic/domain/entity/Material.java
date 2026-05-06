@@ -1,8 +1,8 @@
 package com.erp.basic.domain.entity;
 
-import com.erp.basic.constant.MaterialConstant;
 import com.erp.basic.domain.entity.valueobject.MaterialInfo;
 import com.erp.basic.exception.BasicDataErrorCodeEnum;
+import com.erp.common.constant.CommonStatusConstant;
 import com.erp.common.exception.BusinessException;
 import lombok.Getter;
 import lombok.Setter;
@@ -60,11 +60,11 @@ public class Material implements Serializable {
         // 校验4:默认供应商本身必须是"启用"状态(需要在应用层或领域服务中校验)
         // 这里只检查供应关系,供应商状态由调用方保证
 
-        this.status = MaterialConstant.STATUS_ENABLED;
+        this.status = CommonStatusConstant.STATUS_ENABLED;
     }
 
     public void disable() {
-        this.status = MaterialConstant.STATUS_DISABLED;
+        this.status = CommonStatusConstant.STATUS_DISABLED;
     }
 
     public void updateInfo(MaterialInfo newInfo) {
@@ -82,7 +82,7 @@ public class Material implements Serializable {
         // 业务规则：检查是否已存在
         if (supplierRelations.stream()
                 .anyMatch(r -> r.getSupplierId().equals(supplierId))) {
-            throw new IllegalArgumentException("该供应商已存在");
+            throw new BusinessException(BasicDataErrorCodeEnum.MATERIAL_SUPPLIER_DUPLICATE);
         }
 
         MaterialSupplierRelation relation = new MaterialSupplierRelation(
@@ -100,7 +100,7 @@ public class Material implements Serializable {
         MaterialSupplierRelation relation = supplierRelations.stream()
                 .filter(r -> r.getSupplierId().equals(supplierId))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("供应商不存在"));
+                .orElseThrow(() -> new BusinessException(BasicDataErrorCodeEnum.MATERIAL_SUPPLIER_RELATION_NOT_FOUND));
 
         // 业务规则：默认供应商不能直接删除
         if (relation.getIsDefault() != null && relation.getIsDefault() == 1) {
@@ -108,30 +108,6 @@ public class Material implements Serializable {
         }
 
         this.supplierRelations.remove(relation);
-    }
-
-    /**
-     * 设置默认供应商
-     *
-     * @param supplierId 供应商ID
-     */
-    public void setDefaultSupplier(Long supplierId) {
-        // 查找目标供应商关系
-        MaterialSupplierRelation target = supplierRelations.stream()
-                .filter(r -> r.getSupplierId().equals(supplierId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("该供应商关系不存在"));
-
-        // 校验:只有"可供应"状态才能设为默认
-        if (target.getStatus() != 1) {
-            throw new BusinessException(BasicDataErrorCodeEnum.SUPPLIER_RELATION_NOT_AVAILABLE);
-        }
-
-        // 取消所有默认标记
-        supplierRelations.forEach(r -> r.cancelDefault());
-
-        // 设置新的默认供应商
-        target.setAsDefault();
     }
 
     /**
@@ -144,5 +120,29 @@ public class Material implements Serializable {
                 .filter(r -> r.getIsDefault() != null && r.getIsDefault() == 1)
                 .findFirst()
                 .orElse(null);
+    }
+
+    /**
+     * 设置默认供应商
+     *
+     * @param supplierId 供应商ID
+     */
+    public void setDefaultSupplier(Long supplierId) {
+        // 查找目标供应商关系
+        MaterialSupplierRelation target = supplierRelations.stream()
+                .filter(r -> r.getSupplierId().equals(supplierId))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(BasicDataErrorCodeEnum.MATERIAL_SUPPLIER_RELATION_NOT_FOUND));
+
+        // 校验:只有"可供应"状态才能设为默认
+        if (target.getStatus() != 1) {
+            throw new BusinessException(BasicDataErrorCodeEnum.SUPPLIER_RELATION_NOT_AVAILABLE);
+        }
+
+        // 取消所有默认标记
+        supplierRelations.forEach(r -> r.cancelDefault());
+
+        // 设置新的默认供应商
+        target.setAsDefault();
     }
 }

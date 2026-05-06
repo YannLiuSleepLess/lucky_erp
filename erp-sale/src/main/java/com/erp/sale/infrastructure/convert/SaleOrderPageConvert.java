@@ -1,6 +1,6 @@
 package com.erp.sale.infrastructure.convert;
 
-import com.erp.sale.application.dto.resp.SaleOrderItemDTO;
+import com.erp.sale.domain.dto.resp.SaleOrderItemDTO;
 import com.erp.sale.domain.entity.SaleOrder;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -32,6 +32,7 @@ public interface SaleOrderPageConvert {
             @Mapping(target = "orderNo", source = "orderInfo.orderNo"),
             @Mapping(target = "saleDate", source = "orderInfo.saleDate"),
             @Mapping(target = "customerId", source = "orderInfo.customerId"),
+            @Mapping(target = "customerName", source = "orderInfo.customerName"),
             @Mapping(target = "totalAmount", source = "orderInfo.totalAmount"),
             @Mapping(target = "status", source = "orderInfo.status"),
             @Mapping(target = "remark", source = "orderInfo.remark")

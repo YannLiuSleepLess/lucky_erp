@@ -48,6 +48,47 @@ public class RabbitMQConfig {
     private static final Map<String, CompletableFuture<Boolean>> messageConfirmFutures = new ConcurrentHashMap<>();
 
     /**
+     * 检查消息是否成功路由到队列
+     *
+     * @param messageId 消息ID
+     * @return true-已路由，false-未路由
+     */
+    public static boolean isMessageRouted(String messageId) {
+        return !unroutedMessages.containsKey(messageId);
+    }
+
+    /**
+     * 创建消息确认的 CompletableFuture
+     *
+     * @param messageId 消息ID
+     * @return CompletableFuture
+     */
+    public static CompletableFuture<Boolean> createMessageConfirmFuture(String messageId) {
+        CompletableFuture<Boolean> future = new CompletableFuture<>();
+        messageConfirmFutures.put(messageId, future);
+        return future;
+    }
+
+    /**
+     * 清理消息确认记录（避免内存泄漏）
+     *
+     * @param messageId 消息ID
+     */
+    public static void clearMessageConfirmRecord(String messageId) {
+        messageConfirmFutures.remove(messageId);
+        unroutedMessages.remove(messageId);
+    }
+
+    /**
+     * 清理已检查的消息记录（避免内存泄漏）
+     *
+     * @param messageId 消息ID
+     */
+    public static void clearMessageRecord(String messageId) {
+        unroutedMessages.remove(messageId);
+    }
+
+    /**
      * 配置JSON消息转换器
      * 使用Jackson2将对象序列化为JSON格式
      *
@@ -124,67 +165,6 @@ public class RabbitMQConfig {
         });
 
         return rabbitTemplate;
-    }
-
-    /**
-     * 检查消息是否成功路由到队列
-     *
-     * @param messageId 消息ID
-     * @return true-已路由，false-未路由
-     */
-    public static boolean isMessageRouted(String messageId) {
-        return !unroutedMessages.containsKey(messageId);
-    }
-
-    /**
-     * 创建消息确认的 CompletableFuture
-     *
-     * @param messageId 消息ID
-     * @return CompletableFuture
-     */
-    public static CompletableFuture<Boolean> createMessageConfirmFuture(String messageId) {
-        CompletableFuture<Boolean> future = new CompletableFuture<>();
-        messageConfirmFutures.put(messageId, future);
-        return future;
-    }
-
-    /**
-     * 清理消息确认记录（避免内存泄漏）
-     *
-     * @param messageId 消息ID
-     */
-    public static void clearMessageConfirmRecord(String messageId) {
-        messageConfirmFutures.remove(messageId);
-        unroutedMessages.remove(messageId);
-    }
-
-    /**
-     * 清理已检查的消息记录（避免内存泄漏）
-     *
-     * @param messageId 消息ID
-     */
-    public static void clearMessageRecord(String messageId) {
-        unroutedMessages.remove(messageId);
-    }
-
-    /**
-     * RabbitMQ生产者租户拦截器
-     * 自动从租户上下文中获取租户ID并添加到消息头
-     */
-    private static class TenantMessagePostProcessor implements MessagePostProcessor {
-        private static final String TENANT_ID_HEADER = "X-Tenant-Id";
-
-        @Override
-        public Message postProcessMessage(Message message) throws AmqpException {
-            Long tenantId = TenantContextHolder.getTenantId();
-            if (tenantId != null) {
-                message.getMessageProperties().setHeader(TENANT_ID_HEADER, String.valueOf(tenantId));
-                log.debug("RabbitMQ消息已添加租户ID: {}", tenantId);
-            } else {
-                log.warn("RabbitMQ消息发送时未找到租户ID，请检查租户上下文是否正确设置");
-            }
-            return message;
-        }
     }
 
     /**
@@ -308,6 +288,26 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(deadLetterQueue)
                 .to(deadLetterExchange)
                 .with(RabbitMQConstants.FINANCE_QUEUE + ".#");
+    }
+
+    /**
+     * RabbitMQ生产者租户拦截器
+     * 自动从租户上下文中获取租户ID并添加到消息头
+     */
+    private static class TenantMessagePostProcessor implements MessagePostProcessor {
+        private static final String TENANT_ID_HEADER = "X-Tenant-Id";
+
+        @Override
+        public Message postProcessMessage(Message message) throws AmqpException {
+            Long tenantId = TenantContextHolder.getTenantId();
+            if (tenantId != null) {
+                message.getMessageProperties().setHeader(TENANT_ID_HEADER, String.valueOf(tenantId));
+                log.debug("RabbitMQ消息已添加租户ID: {}", tenantId);
+            } else {
+                log.warn("RabbitMQ消息发送时未找到租户ID，请检查租户上下文是否正确设置");
+            }
+            return message;
+        }
     }
 
 }

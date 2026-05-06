@@ -3,7 +3,7 @@ package com.erp.basic.infrastructure.repository;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.erp.basic.application.dto.req.SupplierPageQueryReqDTO;
+import com.erp.basic.domain.dto.req.SupplierPageQueryReqDTO;
 import com.erp.basic.domain.entity.MaterialSupplierRelation;
 import com.erp.basic.domain.entity.Supplier;
 import com.erp.basic.domain.repository.SupplierRepository;
@@ -220,18 +220,21 @@ public class SupplierDBRepository implements SupplierRepository {
 
     @Override
     public List<Supplier> findByKeyword(String keyword) {
-        if (!StringUtils.hasText(keyword)) {
-            return Collections.emptyList();
+        LambdaQueryWrapper<SupplierPO> wrapper = new LambdaQueryWrapper<>();
+
+        // 如果有关键词，进行模糊查询（供应商名称或供应商编码）
+        if (StringUtils.hasText(keyword)) {
+            wrapper.and(w -> w.like(SupplierPO::getSupplierName, keyword)
+                    .or()
+                    .like(SupplierPO::getSupplierCode, keyword));
         }
 
-        LambdaQueryWrapper<SupplierPO> wrapper = new LambdaQueryWrapper<>();
+        // 租户隔离
         wrapper.eq(SupplierPO::getTenantId, TenantContextHolder.getTenantId());
-        // 支持供应商编码或名称模糊查询
-        wrapper.and(w -> w.like(SupplierPO::getSupplierCode, keyword)
-                .or()
-                .like(SupplierPO::getSupplierName, keyword));
-        // 按创建时间倒序
+
+        // 按创建时间倒序，限制返回20条
         wrapper.orderByDesc(SupplierPO::getCreateTime);
+        wrapper.last("LIMIT 20");
 
         List<SupplierPO> poList = supplierMapper.selectList(wrapper);
         return poList.stream()

@@ -43,6 +43,18 @@ public class TransferOrderPO extends BaseEntity {
     private Long targetWarehouseId;
 
     /**
+     * 源仓库名称（冗余字段）
+     */
+    @TableField("source_warehouse_name")
+    private String sourceWarehouseName;
+
+    /**
+     * 目标仓库名称（冗余字段）
+     */
+    @TableField("target_warehouse_name")
+    private String targetWarehouseName;
+
+    /**
      * 状态（1：待确认，2：已完成，3：已取消）
      */
     @TableField("status")

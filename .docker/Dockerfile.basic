@@ -1,0 +1,28 @@
+# ERP Basic Data Service - 生产镜像
+FROM eclipse-temurin:17-jre-alpine
+
+LABEL maintainer="erp-team"
+LABEL description="ERP Basic Data Service"
+
+# 安装必要的工具
+RUN apk add --no-cache curl tzdata && \
+    cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime && \
+    echo "Asia/Shanghai" > /etc/timezone
+
+WORKDIR /app
+
+# 从Jenkins工作目录复制jar包
+COPY target/erp-basic-data-*.jar app.jar
+
+# 暴露端口
+EXPOSE 8082
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
+  CMD curl -f http://localhost:8082/api/basic/actuator/health || exit 1
+
+# JVM参数优化（开发环境轻量配置）
+ENV JAVA_OPTS="-Xms128m -Xmx256m -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
+
+# 启动命令
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar ${SPRING_ARGS}"]

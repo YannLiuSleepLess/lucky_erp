@@ -1,10 +1,9 @@
 package com.erp.finance.application.assembler;
 
-import com.erp.finance.application.dto.AccountsPayableDTO;
-import com.erp.finance.application.dto.PaymentRecordDTO;
+import com.erp.finance.domain.dto.AccountsPayableDTO;
+import com.erp.finance.domain.dto.PaymentRecordDTO;
 import com.erp.finance.domain.entity.AccountsPayable;
 import com.erp.finance.domain.entity.PaymentRecord;
-import com.erp.finance.domain.entity.valueObject.PayableInfo;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -37,25 +36,18 @@ public interface AccountsPayableAssembler {
     @Mapping(target = "paymentRecords", source = "paymentRecords", qualifiedByName = "toPaymentRecordDTOList")
     AccountsPayableDTO toDTO(AccountsPayable accountsPayable);
 
-    @Mapping(target = "payableInfo", expression = "java(toPayableInfo(accountsPayableDTO))")
+    @Mapping(source = "payableNo", target = "payableInfo.payableNo")
+    @Mapping(source = "purchaseOrderId", target = "payableInfo.purchaseOrderId")
+    @Mapping(source = "purchaseOrderNo", target = "payableInfo.purchaseOrderNo")
+    @Mapping(source = "supplierId", target = "payableInfo.supplierId")
+    @Mapping(source = "supplierName", target = "payableInfo.supplierName")
+    @Mapping(source = "payableAmount", target = "payableInfo.payableAmount")
+    @Mapping(source = "paidAmount", target = "payableInfo.paidAmount")
+    @Mapping(source = "unpaidAmount", target = "payableInfo.unpaidAmount")
+    @Mapping(source = "dueDate", target = "payableInfo.dueDate")
+    @Mapping(source = "status", target = "payableInfo.status")
     @Mapping(target = "paymentRecords", source = "paymentRecords", qualifiedByName = "toPaymentRecordList")
     AccountsPayable toEntity(AccountsPayableDTO accountsPayableDTO);
-
-    @Named("toPayableInfo")
-    default PayableInfo toPayableInfo(AccountsPayableDTO dto) {
-        return new PayableInfo(
-                dto.getPayableNo(),
-                dto.getPurchaseOrderId(),
-                dto.getPurchaseOrderNo(),
-                dto.getSupplierId(),
-                dto.getSupplierName(),
-                dto.getPayableAmount(),
-                dto.getPaidAmount(),
-                dto.getUnpaidAmount(),
-                dto.getDueDate(),
-                dto.getStatus()
-        );
-    }
 
     @Named("toPaymentRecordDTOList")
     default List<PaymentRecordDTO> toPaymentRecordDTOList(List<PaymentRecord> paymentRecords) {

@@ -21,6 +21,13 @@ public class TraceIdContext {
     }
 
     /**
+     * 获取当前traceId
+     */
+    public static String getTraceId() {
+        return MDC.get(LogConstant.TRACE_ID);
+    }
+
+    /**
      * 设置traceId到MDC
      */
     public static void setTraceId(String traceId) {
@@ -28,13 +35,6 @@ public class TraceIdContext {
             traceId = generateTraceId();
         }
         MDC.put(LogConstant.TRACE_ID, traceId);
-    }
-
-    /**
-     * 获取当前traceId
-     */
-    public static String getTraceId() {
-        return MDC.get(LogConstant.TRACE_ID);
     }
 
     /**

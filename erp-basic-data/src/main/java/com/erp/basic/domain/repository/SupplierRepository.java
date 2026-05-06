@@ -1,7 +1,7 @@
 package com.erp.basic.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.basic.application.dto.req.SupplierPageQueryReqDTO;
+import com.erp.basic.domain.dto.req.SupplierPageQueryReqDTO;
 import com.erp.basic.domain.entity.MaterialSupplierRelation;
 import com.erp.basic.domain.entity.Supplier;
 

@@ -3,6 +3,7 @@ package com.erp.sale.domain.entity;
 import com.erp.sale.domain.entity.valueobject.StockOutInfo;
 import lombok.Data;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -22,6 +23,11 @@ public class StockOut {
      * 租户ID
      */
     private Long tenantId;
+
+    /**
+     * 创建时间
+     */
+    private LocalDateTime createTime;
 
     /**
      * 出库单信息值对象

@@ -1,0 +1,8 @@
+# SkyWalking Agent
+skywalking-agent/
+*.tar.gz
+*.tgz
+
+# Logs
+logs/
+*.log

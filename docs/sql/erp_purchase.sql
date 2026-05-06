@@ -1,10 +1,10 @@
--- dev.domain_event_outbox definition
+-- prod.domain_event_outbox definition
 
 -- Drop table
 
--- DROP TABLE domain_event_outbox;
+-- DROP TABLE prod.domain_event_outbox;
 
-CREATE TABLE domain_event_outbox
+CREATE TABLE prod.domain_event_outbox
 (
     id             int8                    NOT NULL,
     tenant_id      int8                    NOT NULL,
@@ -26,44 +26,45 @@ CREATE TABLE domain_event_outbox
     CONSTRAINT domain_event_outbox_event_id_key UNIQUE (event_id),
     CONSTRAINT domain_event_outbox_pkey PRIMARY KEY (id)
 );
-CREATE INDEX idx_outbox_create_time ON dev.domain_event_outbox USING btree (create_time);
-CREATE INDEX idx_outbox_status ON dev.domain_event_outbox USING btree (status);
-CREATE INDEX idx_outbox_tenant ON dev.domain_event_outbox USING btree (tenant_id, status);
+CREATE INDEX idx_outbox_create_time ON prod.domain_event_outbox USING btree (create_time);
+CREATE INDEX idx_outbox_status ON prod.domain_event_outbox USING btree (status);
+CREATE INDEX idx_outbox_tenant ON prod.domain_event_outbox USING btree (tenant_id, status);
 
 
--- dev.purchase_apply definition
+-- prod.purchase_apply definition
 
 -- Drop table
 
--- DROP TABLE purchase_apply;
+-- DROP TABLE prod.purchase_apply;
 
-CREATE TABLE purchase_apply
+CREATE TABLE prod.purchase_apply
 (
-    id             int8           NOT NULL,
-    tenant_id      int8           NOT NULL,
-    create_time    timestamp      NOT NULL,
-    update_time    timestamp NULL,
-    created_by     int8           NOT NULL,
-    updated_by     int8 NULL,
-    deleted        int2 DEFAULT 0 NOT NULL,
-    apply_no       varchar(50)    NOT NULL,
-    apply_date     timestamp      NOT NULL,
-    applicant      varchar(50)    NOT NULL,
-    audit_status   int2           NOT NULL,
-    total_amount   numeric(10, 2) NOT NULL,
-    remark         varchar(200) NULL,
-    applicant_name varchar(50) NULL,
+    id               int8           NOT NULL,
+    tenant_id        int8           NOT NULL,
+    create_time      timestamp      NOT NULL,
+    update_time      timestamp NULL,
+    created_by       int8           NOT NULL,
+    updated_by       int8 NULL,
+    deleted          int2 DEFAULT 0 NOT NULL,
+    apply_no         varchar(50)    NOT NULL,
+    apply_date       timestamp      NOT NULL,
+    applicant        varchar(50)    NOT NULL,
+    audit_status     int2           NOT NULL,
+    total_amount     numeric(10, 2) NOT NULL,
+    remark           varchar(200) NULL,
+    applicant_name   varchar(50) NULL,
+    execution_status int2 DEFAULT 1 NOT NULL,
     CONSTRAINT purchase_apply_pkey PRIMARY KEY (id)
 );
 
 
--- dev.purchase_order definition
+-- prod.purchase_order definition
 
 -- Drop table
 
--- DROP TABLE purchase_order;
+-- DROP TABLE prod.purchase_order;
 
-CREATE TABLE purchase_order
+CREATE TABLE prod.purchase_order
 (
     id              int8           NOT NULL,
     tenant_id       int8           NOT NULL,
@@ -84,13 +85,13 @@ CREATE TABLE purchase_order
 );
 
 
--- dev.stock_in definition
+-- prod.stock_in definition
 
 -- Drop table
 
--- DROP TABLE stock_in;
+-- DROP TABLE prod.stock_in;
 
-CREATE TABLE stock_in
+CREATE TABLE prod.stock_in
 (
     id                int8           NOT NULL,
     tenant_id         int8           NOT NULL,
@@ -114,13 +115,13 @@ CREATE TABLE stock_in
 );
 
 
--- dev.purchase_apply_item definition
+-- prod.purchase_apply_item definition
 
 -- Drop table
 
--- DROP TABLE purchase_apply_item;
+-- DROP TABLE prod.purchase_apply_item;
 
-CREATE TABLE purchase_apply_item
+CREATE TABLE prod.purchase_apply_item
 (
     id                int8           NOT NULL,
     tenant_id         int8           NOT NULL,
@@ -134,17 +135,17 @@ CREATE TABLE purchase_apply_item
     apply_quantity    numeric(10, 2) NOT NULL,
     purpose           varchar(200) NULL,
     CONSTRAINT purchase_apply_item_pkey PRIMARY KEY (id),
-    CONSTRAINT purchase_apply_item_purchase_apply_id_fkey FOREIGN KEY (purchase_apply_id) REFERENCES purchase_apply (id)
+    CONSTRAINT purchase_apply_item_purchase_apply_id_fkey FOREIGN KEY (purchase_apply_id) REFERENCES prod.purchase_apply (id)
 );
 
 
--- dev.purchase_order_item definition
+-- prod.purchase_order_item definition
 
 -- Drop table
 
--- DROP TABLE purchase_order_item;
+-- DROP TABLE prod.purchase_order_item;
 
-CREATE TABLE purchase_order_item
+CREATE TABLE prod.purchase_order_item
 (
     id                int8           NOT NULL,
     tenant_id         int8           NOT NULL,
@@ -159,17 +160,17 @@ CREATE TABLE purchase_order_item
     unit_price        numeric(10, 2) NOT NULL,
     subtotal          numeric(10, 2) NOT NULL,
     CONSTRAINT purchase_order_item_pkey PRIMARY KEY (id),
-    CONSTRAINT purchase_order_item_purchase_order_id_fkey FOREIGN KEY (purchase_order_id) REFERENCES purchase_order (id)
+    CONSTRAINT purchase_order_item_purchase_order_id_fkey FOREIGN KEY (purchase_order_id) REFERENCES prod.purchase_order (id)
 );
 
 
--- dev.stock_in_item definition
+-- prod.stock_in_item definition
 
 -- Drop table
 
--- DROP TABLE stock_in_item;
+-- DROP TABLE prod.stock_in_item;
 
-CREATE TABLE stock_in_item
+CREATE TABLE prod.stock_in_item
 (
     id                int8           NOT NULL,
     tenant_id         int8           NOT NULL,
@@ -185,5 +186,5 @@ CREATE TABLE stock_in_item
     subtotal          numeric(10, 2) NOT NULL,
     batch_no          varchar(50) NULL,
     CONSTRAINT stock_in_item_pkey PRIMARY KEY (id),
-    CONSTRAINT stock_in_item_stock_in_id_fkey FOREIGN KEY (stock_in_id) REFERENCES stock_in (id)
+    CONSTRAINT stock_in_item_stock_in_id_fkey FOREIGN KEY (stock_in_id) REFERENCES prod.stock_in (id)
 );

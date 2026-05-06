@@ -1,7 +1,7 @@
 package com.erp.finance.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.finance.application.dto.req.AccountsPayablePageQueryReqDTO;
+import com.erp.finance.domain.dto.req.AccountsPayablePageQueryReqDTO;
 import com.erp.finance.domain.entity.AccountsPayable;
 
 import java.util.Date;
@@ -91,4 +91,16 @@ public interface AccountsPayableRepository {
      * @return 应付账款列表
      */
     List<AccountsPayable> findByIds(List<Long> ids, Long tenantId);
+
+    /**
+     * 获取应付账款统计数据（单次SQL聚合查询）
+     * <p>返回领域层的统计结果对象，而非基础设施层的PO</p>
+     *
+     * @param tenantId    租户ID
+     * @param startDate   本月开始日期
+     * @param endDate     本月结束日期
+     * @param currentDate 当前日期
+     * @return 统计结果（包含应付总额、本月新增、已付总额、未付总额、逾期总额）
+     */
+    com.erp.finance.domain.entity.valueObject.AccountsPayableStatistics getStatistics(Long tenantId, java.util.Date startDate, java.util.Date endDate, java.util.Date currentDate);
 }

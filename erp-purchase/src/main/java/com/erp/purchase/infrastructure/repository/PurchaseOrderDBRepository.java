@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.purchase.application.dto.req.PurchaseOrderPageQueryReqDTO;
+import com.erp.purchase.domain.dto.req.PurchaseOrderPageQueryReqDTO;
 import com.erp.purchase.domain.entity.PurchaseOrder;
 import com.erp.purchase.domain.repository.PurchaseOrderRepository;
 import com.erp.purchase.infrastructure.convert.PurchaseOrderPoConvert;
@@ -13,11 +13,14 @@ import com.erp.purchase.infrastructure.mapper.PurchaseOrderMapper;
 import com.erp.purchase.infrastructure.po.PurchaseOrderItemPO;
 import com.erp.purchase.infrastructure.po.PurchaseOrderPO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 采购订单仓储实现
@@ -29,6 +32,7 @@ public class PurchaseOrderDBRepository implements PurchaseOrderRepository {
 
     private final PurchaseOrderMapper purchaseOrderMapper;
     private final PurchaseOrderItemMapper purchaseOrderItemMapper;
+    private final JdbcTemplate jdbcTemplate;
 
     @Transactional
     @Override
@@ -228,5 +232,24 @@ public class PurchaseOrderDBRepository implements PurchaseOrderRepository {
                 wrapper.orderByDesc(PurchaseOrderPO::getCreateTime);
                 break;
         }
+    }
+
+    @Override
+    public Map<String, Long> countOrderStatusByApplyId(Long applyId) {
+        String sql = "SELECT " +
+                "COUNT(*) as total_count, " +
+                "SUM(CASE WHEN status IN (2, 4) THEN 1 ELSE 0 END) as audited_count, " +
+                "SUM(CASE WHEN status = 3 THEN 1 ELSE 0 END) as rejected_count " +
+                "FROM purchase_order " +
+                "WHERE source_apply_id = ? AND deleted = 0";
+
+        Map<String, Object> result = jdbcTemplate.queryForMap(sql, applyId);
+
+        Map<String, Long> stats = new HashMap<>();
+        stats.put("totalCount", ((Number) result.get("total_count")).longValue());
+        stats.put("auditedCount", ((Number) result.get("audited_count")).longValue());
+        stats.put("rejectedCount", ((Number) result.get("rejected_count")).longValue());
+
+        return stats;
     }
 }

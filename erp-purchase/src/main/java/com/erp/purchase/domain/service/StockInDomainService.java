@@ -16,7 +16,9 @@ public interface StockInDomainService {
      * <p>采购订单审核通过后，自动创建待确认状态的采购入库单</p>
      *
      * @param purchaseOrder 采购订单
+     * @param warehouseId   目标仓库ID
+     * @param warehouseName 仓库名称
      * @return 创建的采购入库单
      */
-    StockIn createStockInFromPurchaseOrder(PurchaseOrder purchaseOrder);
+    StockIn createStockInFromPurchaseOrder(PurchaseOrder purchaseOrder, Long warehouseId, String warehouseName);
 }

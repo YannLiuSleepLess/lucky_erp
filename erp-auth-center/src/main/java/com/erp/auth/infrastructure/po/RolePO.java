@@ -30,11 +30,6 @@ public class RolePO extends BaseEntity {
     @TableField("role_desc")
     private String roleDesc;
     /**
-     * 权限标识
-     */
-    @TableField("permission_flag")
-    private String permissionFlag;
-    /**
      * 状态（1：启用，0：禁用）
      */
     private Integer status;

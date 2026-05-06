@@ -1,7 +1,7 @@
 package com.erp.auth.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.auth.application.dto.req.DeptPageQueryReqDTO;
+import com.erp.auth.domain.dto.req.DeptPageQueryReqDTO;
 import com.erp.auth.domain.entity.Dept;
 
 import java.util.List;

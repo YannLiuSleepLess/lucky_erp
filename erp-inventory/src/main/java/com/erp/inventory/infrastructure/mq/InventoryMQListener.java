@@ -4,8 +4,10 @@ import com.erp.common.mq.RabbitMQConstants;
 import com.erp.common.tenant.TenantContextHolder;
 import com.erp.common.utils.BusinessNoGenerator;
 import com.erp.inventory.application.converter.EventConverter;
-import com.erp.inventory.application.dto.InboundOrderReqDTO;
 import com.erp.inventory.application.service.InboundOrderAppService;
+import com.erp.inventory.application.service.OutboundOrderAppService;
+import com.erp.inventory.domain.dto.InboundOrderReqDTO;
+import com.erp.inventory.domain.dto.OutboundOrderReqDTO;
 import com.rabbitmq.client.Channel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,13 +32,15 @@ import java.util.function.Consumer;
 public class InventoryMQListener {
 
     private final InboundOrderAppService inboundOrderAppService;
+    private final OutboundOrderAppService outboundOrderAppService;
     private final BusinessNoGenerator businessNoGenerator;
 
     /**
      * 事件处理器映射表
      */
     private final Map<String, Consumer<Map<String, Object>>> eventHandlers = Map.of(
-            "PurchaseOrderAuditedEvent", this::handlePurchaseOrderAudited,
+            RabbitMQConstants.EVENT_PURCHASE_ORDER_AUDITED, this::handlePurchaseOrderAudited,
+            RabbitMQConstants.EVENT_SALE_ORDER_APPROVED, this::handleSaleOrderApproved,
             "PurchaseOrderCancelledEvent", this::handlePurchaseOrderCancelled
     );
 
@@ -62,6 +66,18 @@ public class InventoryMQListener {
                 log.error("MQ消息缺少eventType字段: {}", messageBody);
                 channel.basicAck(deliveryTag, false);
                 return;
+            }
+
+            // 设置租户上下文（从MQ消息中提取tenantId）
+            Object tenantIdObj = messageBody.get("tenantId");
+            if (tenantIdObj != null) {
+                Long tenantId = tenantIdObj instanceof Number
+                        ? ((Number) tenantIdObj).longValue()
+                        : Long.parseLong(tenantIdObj.toString());
+                TenantContextHolder.setTenantId(tenantId);
+                log.debug("设置租户上下文: tenantId={}", tenantId);
+            } else {
+                log.warn("MQ消息中缺少tenantId字段，使用默认租户ID: {}", messageBody);
             }
 
             // 路由到对应的事件处理器
@@ -129,17 +145,34 @@ public class InventoryMQListener {
     private void handlePurchaseOrderAudited(Map<String, Object> message) {
         log.info("收到采购订单审核通过MQ消息: {}", message);
 
-        // 使用转换器将MQ消息转换为DTO
+        // 使用转换器将MQ消息转换为DTO（纯数据映射）
         InboundOrderReqDTO reqDTO = EventConverter.convertPurchaseOrderAuditedToInboundOrderReq(message);
 
-        // 生成入库单号（IN + 日期 + Redis自增序列号）
-        reqDTO.setInboundNo(businessNoGenerator.generateInboundNo());
+        // 业务逻辑：设置业务字段
+        reqDTO.setRemark("由采购订单" + reqDTO.getPurchaseOrderNo() + "自动生成");  // 业务备注
 
         // 创建入库单
         inboundOrderAppService.createInboundOrder(reqDTO);
+    }
 
-        log.info("成功创建入库单，采购订单ID: {}, 入库单号: {}",
-                reqDTO.getPurchaseOrderId(), reqDTO.getInboundNo());
+    /**
+     * 处理销售订单审核通过事件
+     * <p>当销售订单审核通过后，自动创建待出库的库存出库单</p>
+     *
+     * @param message MQ消息
+     */
+    private void handleSaleOrderApproved(Map<String, Object> message) {
+        log.info("收到销售订单审核通过MQ消息: {}", message);
+
+        // 使用转换器将MQ消息转换为DTO（纯数据映射）
+        OutboundOrderReqDTO reqDTO = EventConverter.convertSaleOrderApprovedToOutboundOrderReq(message);
+
+        // 业务逻辑：设置业务字段
+        reqDTO.setRemark("由销售订单" + reqDTO.getSaleOrderNo() + "自动生成");  // 业务备注
+
+        // 创建出库单
+        outboundOrderAppService.createOutboundOrder(reqDTO);
+
     }
 
     /**

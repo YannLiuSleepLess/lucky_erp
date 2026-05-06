@@ -11,10 +11,6 @@ import lombok.Getter;
  */
 @Getter
 public enum BasicDataErrorCodeEnum implements IErrorCode {
-    // ========== 通用错误 ==========
-    PARAMETER_ERROR(1001, "参数错误"),
-    RESOURCE_NOT_FOUND(1002, "资源不存在"),
-
     // ========== 客户相关错误 ==========
     CUSTOMER_ID_REQUIRED(2001, "客户ID不能为空"),
     CUSTOMER_NOT_FOUND(2002, "客户不存在"),
@@ -34,6 +30,7 @@ public enum BasicDataErrorCodeEnum implements IErrorCode {
     MATERIAL_DEFAULT_SUPPLIER_DISABLED(3009, "默认供应商必须处于启用状态"),
     MATERIAL_SUPPLIER_RELATION_NOT_FOUND(3010, "物料供应商关系不存在"),
     MATERIAL_DEFAULT_SUPPLIER_CANNOT_DELETE(3011, "默认供应商不能直接删除，请先指定新的默认供应商"),
+    MATERIAL_SUPPLIER_DUPLICATE(3012, "该供应商已存在"),
 
     // ========== 供应商相关错误 ==========
     SUPPLIER_ID_REQUIRED(4001, "供应商ID不能为空"),
@@ -43,6 +40,7 @@ public enum BasicDataErrorCodeEnum implements IErrorCode {
     SUPPLIER_INFO_REQUIRED(4005, "供应商信息不能为空"),
     SUPPLIER_USED_AS_DEFAULT(4006, "该供应商是物料[%s]的默认供应商，无法禁用"),
     SUPPLIER_RELATION_NOT_AVAILABLE(4007, "只有状态为'可供应'的供应商关系才能设为默认供应商"),
+    SUPPLIER_PRICE_INVALID(4008, "供应价格必须大于0"),
 
     // ========== 仓库相关错误 ==========
     WAREHOUSE_ID_REQUIRED(5001, "仓库ID不能为空"),

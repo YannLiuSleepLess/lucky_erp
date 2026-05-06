@@ -1,6 +1,6 @@
 package com.erp.finance.application.assembler;
 
-import com.erp.finance.application.dto.PaymentRecordDTO;
+import com.erp.finance.domain.dto.PaymentRecordDTO;
 import com.erp.finance.domain.entity.PaymentRecord;
 import com.erp.finance.domain.entity.valueObject.PaymentInfo;
 import org.mapstruct.Mapper;

@@ -1,9 +1,10 @@
 package com.erp.sale.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.sale.application.dto.req.StockOutPageQueryReqDTO;
+import com.erp.sale.domain.dto.req.StockOutPageQueryReqDTO;
 import com.erp.sale.domain.entity.StockOut;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -76,4 +77,21 @@ public interface StockOutRepository {
      * @return 销售出库单分页数据
      */
     IPage<StockOut> pageQuery(StockOutPageQueryReqDTO queryReqDTO);
+
+    /**
+     * 根据销售订单ID更新销售出库单状态
+     *
+     * @param saleOrderId 销售订单ID
+     * @param status      新状态
+     */
+    void updateStatusBySaleOrderId(Long saleOrderId, Integer status);
+
+    /**
+     * 根据销售订单ID更新销售出库单状态和出库时间
+     *
+     * @param saleOrderId  销售订单ID
+     * @param status       新状态
+     * @param outboundTime 出库时间
+     */
+    void updateStatusAndOutboundTimeBySaleOrderId(Long saleOrderId, Integer status, LocalDateTime outboundTime);
 }

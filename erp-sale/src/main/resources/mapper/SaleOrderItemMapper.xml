@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.sale.infrastructure.mapper.SaleOrderItemMapper">
+
+    <!-- 根据销售订单ID查询订单项列表 -->
+    <select id="selectBySaleOrderId" resultType="com.erp.sale.infrastructure.po.SaleOrderItemPO">
+        SELECT *
+        FROM sale_order_item
+        WHERE sale_order_id = #{saleOrderId}
+    </select>
+
+</mapper>

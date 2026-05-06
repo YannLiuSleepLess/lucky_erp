@@ -3,10 +3,12 @@ package com.erp.sale.infrastructure.repository;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.erp.common.exception.BusinessException;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.sale.application.dto.req.SaleQuotePageQueryReqDTO;
+import com.erp.sale.domain.dto.req.SaleQuotePageQueryReqDTO;
 import com.erp.sale.domain.entity.SaleQuote;
 import com.erp.sale.domain.repository.SaleQuoteRepository;
+import com.erp.sale.exception.SaleErrorCodeEnum;
 import com.erp.sale.infrastructure.convert.SaleQuoteConvert;
 import com.erp.sale.infrastructure.mapper.SaleQuoteItemMapper;
 import com.erp.sale.infrastructure.mapper.SaleQuoteMapper;
@@ -32,22 +34,65 @@ public class SaleQuoteDBRepository implements SaleQuoteRepository {
 
     @Transactional
     @Override
-    public SaleQuote save(SaleQuote saleQuote) {
-        SaleQuotePO saleQuotePO = SaleQuoteConvert.INSTANCE.saleQuoteToPO(saleQuote);
-        if (saleQuotePO.getId() == null) {
-            saleQuoteMapper.insert(saleQuotePO);
-        } else {
-            saleQuoteMapper.updateById(saleQuotePO);
+    public SaleQuote insert(SaleQuote saleQuote) {
+        // 新增时ID必须为null
+        if (saleQuote.getId() != null) {
+            throw new BusinessException(SaleErrorCodeEnum.SALE_QUOTE_ID_REQUIRED);
         }
 
+        SaleQuotePO saleQuotePO = SaleQuoteConvert.INSTANCE.saleQuoteToPO(saleQuote);
+        // 新增：插入后获取生成的ID
+        saleQuoteMapper.insert(saleQuotePO);
+        saleQuote.setId(saleQuotePO.getId());
+
+        // 保存明细项
         if (saleQuote.getItems() != null && !saleQuote.getItems().isEmpty()) {
-            List<SaleQuoteItemPO> itemPOs = SaleQuoteConvert.INSTANCE.saleQuoteItemsToPOs(saleQuote);
-            for (SaleQuoteItemPO itemPO : itemPOs) {
-                if (itemPO.getId() == null) {
-                    saleQuoteItemMapper.insert(itemPO);
-                } else {
-                    saleQuoteItemMapper.updateById(itemPO);
-                }
+            for (var item : saleQuote.getItems()) {
+                SaleQuoteItemPO itemPO = SaleQuoteConvert.INSTANCE.saleQuoteItemToPO(item);
+                // 设置外键关联
+                itemPO.setSaleQuoteId(saleQuotePO.getId());
+                // 清空ID，确保作为新记录插入
+                itemPO.setId(null);
+                saleQuoteItemMapper.insert(itemPO);
+            }
+        }
+
+        return findById(saleQuotePO.getId());
+    }
+
+    @Transactional
+    @Override
+    public SaleQuote update(SaleQuote saleQuote) {
+        // 更新时ID不能为null
+        if (saleQuote.getId() == null) {
+            throw new BusinessException(SaleErrorCodeEnum.SALE_QUOTE_ID_REQUIRED);
+        }
+
+        // 验证报价单是否存在
+        SaleQuotePO existingPO = saleQuoteMapper.selectById(saleQuote.getId());
+        if (existingPO == null) {
+            throw new BusinessException(SaleErrorCodeEnum.SALE_QUOTE_NOT_FOUND);
+        }
+
+        SaleQuotePO saleQuotePO = SaleQuoteConvert.INSTANCE.saleQuoteToPO(saleQuote);
+        // 更新主表
+        saleQuoteMapper.updateById(saleQuotePO);
+
+        // 处理明细项：先删除旧的，再插入新的
+        if (saleQuote.getItems() != null) {
+            // 删除旧的明细项
+            LambdaQueryWrapper<SaleQuoteItemPO> deleteWrapper = new LambdaQueryWrapper<>();
+            deleteWrapper.eq(SaleQuoteItemPO::getSaleQuoteId, saleQuote.getId());
+            saleQuoteItemMapper.delete(deleteWrapper);
+
+            // 插入新的明细项
+            for (var item : saleQuote.getItems()) {
+                SaleQuoteItemPO itemPO = SaleQuoteConvert.INSTANCE.saleQuoteItemToPO(item);
+                // 设置外键关联
+                itemPO.setSaleQuoteId(saleQuotePO.getId());
+                // 清空ID，作为新记录插入
+                itemPO.setId(null);
+                saleQuoteItemMapper.insert(itemPO);
             }
         }
 
@@ -170,5 +215,14 @@ public class SaleQuoteDBRepository implements SaleQuoteRepository {
                 wrapper.orderByDesc(SaleQuotePO::getCreateTime);
                 break;
         }
+    }
+
+    @Transactional
+    @Override
+    public void updateStatus(Long id, Integer status) {
+        SaleQuotePO saleQuotePO = new SaleQuotePO();
+        saleQuotePO.setId(id);
+        saleQuotePO.setStatus(status);
+        saleQuoteMapper.updateById(saleQuotePO);
     }
 }

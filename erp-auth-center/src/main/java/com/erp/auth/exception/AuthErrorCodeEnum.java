@@ -105,7 +105,21 @@ public enum AuthErrorCodeEnum implements IErrorCode {
     /**
      * 租户已禁用，无需重复操作
      */
-    TENANT_ALREADY_DISABLED(1506, "租户已禁用，无需重复操作");
+    TENANT_ALREADY_DISABLED(1506, "租户已禁用，无需重复操作"),
+
+    // 验证码相关异常
+    /**
+     * 验证码错误
+     */
+    CAPTCHA_INVALID(1601, "验证码错误或已过期"),
+    /**
+     * 验证码获取过于频繁
+     */
+    CAPTCHA_TOO_FREQUENT(1602, "获取验证码过于频繁，请稍后再试"),
+    /**
+     * 登录失败次数过多
+     */
+    LOGIN_ATTEMPT_EXCEEDED(1603, "登录失败次数过多，请稍后再试");
 
     /**
      * 错误码

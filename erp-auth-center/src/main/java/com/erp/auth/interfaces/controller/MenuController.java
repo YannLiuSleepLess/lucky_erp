@@ -1,7 +1,7 @@
 package com.erp.auth.interfaces.controller;
 
-import com.erp.auth.application.dto.MenuDTO;
 import com.erp.auth.application.service.MenuAppService;
+import com.erp.auth.domain.dto.MenuDTO;
 import com.erp.common.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -95,17 +95,5 @@ public class MenuController {
     @GetMapping
     public R<List<MenuDTO>> findAll() {
         return R.ok(menuAppService.findAll());
-    }
-
-    /**
-     * 根据租户ID查询菜单列表
-     *
-     * @param tenantId 租户ID
-     * @return 菜单列表
-     */
-    @Operation(summary = "查询租户菜单", description = "根据租户ID查询该租户可用的所有菜单列表")
-    @GetMapping("/tenant/{tenantId}")
-    public R<List<MenuDTO>> findByTenantId(@Parameter(description = "租户ID", required = true) @PathVariable Long tenantId) {
-        return R.ok(menuAppService.findByTenantId(tenantId));
     }
 }

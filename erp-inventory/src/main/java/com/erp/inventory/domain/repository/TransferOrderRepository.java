@@ -1,7 +1,7 @@
 package com.erp.inventory.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.inventory.application.dto.req.TransferOrderPageQueryReqDTO;
+import com.erp.inventory.domain.dto.req.TransferOrderPageQueryReqDTO;
 import com.erp.inventory.domain.entity.TransferOrder;
 
 import java.util.List;

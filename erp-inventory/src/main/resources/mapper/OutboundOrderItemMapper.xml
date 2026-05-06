@@ -6,7 +6,7 @@
         SELECT *
         FROM outbound_order_item
         WHERE outbound_order_id = #{outboundOrderId}
-          AND is_deleted = 0
+          AND deleted = 0
     </select>
 
 </mapper>

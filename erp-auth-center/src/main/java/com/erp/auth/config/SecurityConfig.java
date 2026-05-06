@@ -2,6 +2,7 @@ package com.erp.auth.config;
 
 import com.erp.auth.domain.entity.valueobject.TenantUserValidationResult;
 import com.erp.auth.domain.repository.TenantRepository;
+import com.erp.auth.domain.repository.UserAuthCacheRepository;
 import com.erp.common.tenant.TenantContextHolder;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -11,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 public class SecurityConfig {
 
     private final TenantRepository tenantRepository;
-    private final StringRedisTemplate redisTemplate;
+    private final UserAuthCacheRepository userAuthCacheRepository;
 
     /**
      * 配置安全过滤链
@@ -58,9 +58,12 @@ public class SecurityConfig {
                 .authorizeRequests()
                 // 由于配置了 context-path: /api/auth,这里的匹配路径不需要再写 /api/auth 前缀
                 .requestMatchers("/login").permitAll()
+                .requestMatchers("/captcha").permitAll()  // 验证码接口允许匿名访问
                 .requestMatchers("/refresh-token").permitAll()  // Token刷新接口允许匿名访问(由网关验证)
                 .requestMatchers("/tenant/**").permitAll()  // 租户管理接口允许匿名访问
                 .requestMatchers("/user/**").permitAll()  // 用户接口允许访问（TODO: 后续添加权限控制）
+                // Actuator 健康检查端点公开访问
+                .requestMatchers("/actuator/**").permitAll()
                 // Knife4j / Swagger UI 公开访问
                 .requestMatchers("/doc.html").permitAll()
                 .requestMatchers("/swagger-ui.html").permitAll()
@@ -141,20 +144,18 @@ public class SecurityConfig {
                 TenantContextHolder.setTenantId(tenantId);
                 log.debug("租户上下文已设置, userId: {}, tenantId: {}", userId, tenantId);
 
-                // 解析角色并构建权限列表
-                List<String> roleCodes = parseRoleCodes(validationResult.getRoleCodes());
+                // 解析权限标识并构建权限列表
+                List<String> permissionFlags = parsePermissionFlags(validationResult.getPermissionFlags());
 
-                // 【关键优化】只有当用户有真实角色时，才写入 Redis 缓存
-                // 如果 roleCodes 为空，说明用户还没配角色，此时不写缓存，确保下次请求能重新查库获取最新配置
-                if (!roleCodes.isEmpty()) {
-                    String key = "auth:user:roles:" + userId + ":" + tenantId;
+                // 【关键优化】只有当用户有真实权限时，才写入 Redis 缓存
+                if (!permissionFlags.isEmpty()) {
                     long expireTime = 1800 + ThreadLocalRandom.current().nextInt(300); // 30min + 随机
-                    redisTemplate.opsForValue().set(key, String.join(",", roleCodes), expireTime, java.util.concurrent.TimeUnit.SECONDS);
-                    log.debug("用户角色已缓存: userId={}, roles={}", userId, roleCodes);
+                    userAuthCacheRepository.cachePermissions(userId, tenantId, permissionFlags, expireTime);
+                    log.debug("用户权限已缓存: userId={}, permissions={}", userId, permissionFlags);
                 }
 
-                List<SimpleGrantedAuthority> authorities = roleCodes.stream()
-                        .map(code -> new SimpleGrantedAuthority("ROLE_" + code))
+                List<SimpleGrantedAuthority> authorities = permissionFlags.stream()
+                        .map(SimpleGrantedAuthority::new)
                         .collect(Collectors.toList());
 
                 // 创建Spring Security的Authentication对象并设置到SecurityContext
@@ -164,7 +165,6 @@ public class SecurityConfig {
                         authorities
                 );
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-                log.debug("Spring Security认证已设置, userId: {}, roles: {}", userId, roleCodes);
 
                 // 继续执行过滤器链
                 filterChain.doFilter(request, response);
@@ -189,14 +189,14 @@ public class SecurityConfig {
         }
 
         /**
-         * 解析角色字符串为列表
+         * 解析权限标识字符串为列表
          */
-        private List<String> parseRoleCodes(String roleCodesStr) {
-            if (roleCodesStr == null || roleCodesStr.isEmpty()) {
+        private List<String> parsePermissionFlags(String permissionFlagsStr) {
+            if (permissionFlagsStr == null || permissionFlagsStr.isEmpty()) {
                 return Collections.emptyList();
             }
-            return Arrays.stream(roleCodesStr.split(","))
-                    .filter(code -> !code.isEmpty())
+            return Arrays.stream(permissionFlagsStr.split(","))
+                    .filter(flag -> !flag.isEmpty())
                     .collect(Collectors.toList());
         }
 
@@ -204,8 +204,7 @@ public class SecurityConfig {
          * 缓存空值以防止穿透 (5分钟)
          */
         private void cacheNullValue(Long userId, Long tenantId) {
-            String key = "auth:user:roles:" + userId + ":" + tenantId;
-            redisTemplate.opsForValue().set(key, "NULL", 5, java.util.concurrent.TimeUnit.MINUTES);
+            userAuthCacheRepository.cacheNullValue(userId, tenantId, 5);
         }
     }
 }

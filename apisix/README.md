@@ -210,6 +210,150 @@ docker-compose restart redis
 
 ---
 
+## 🔄 更新部署方案
+
+### 场景 1：仅修改了 Lua 插件代码（推荐）
+
+当你修改了 `plugins/*.lua` 文件后，需要重新上传并重启 APISIX：
+
+```bash
+# === 在 Windows PowerShell 中执行 ===
+
+# 1. 上传修改后的插件文件到服务器
+scp E:\study\SOLO-ERP_Cloud\erp_backend\apisix\plugins\tenant-id-conversion.lua root@<centos-ip>:/opt/apisix/plugins/
+scp E:\study\SOLO-ERP_Cloud\erp_backend\apisix\plugins\jwt-auth-verify.lua root@<centos-ip>:/opt/apisix/plugins/
+
+# 如果修改了 config.yaml，也上传
+scp E:\study\SOLO-ERP_Cloud\erp_backend\apisix\config.yaml root@<centos-ip>:/opt/apisix/
+```
+
+```bash
+# === SSH 登录到 CentOS 执行 ===
+ssh root@<centos-ip>
+
+# 2. 进入部署目录
+cd /opt/apisix
+
+# 3. 重启 APISIX（使新插件生效）
+docker-compose restart apisix
+
+# 4. 等待启动完成（约 5-10 秒）
+sleep 10
+
+# 5. 验证容器状态
+docker ps | grep apisix
+
+# 6. 查看日志确认无错误
+docker logs --tail 50 apisix
+
+# 7. 测试健康检查
+curl http://localhost:9080/apisix/admin/routes -H "X-API-KEY: edd1c9f034335f136f87ad84b625c8f1"
+```
+
+---
+
+### 场景 2：修改了路由配置或 docker-compose.yml
+
+```bash
+# === 在 Windows PowerShell 中执行 ===
+
+# 1. 上传修改后的配置文件
+scp E:\study\SOLO-ERP_Cloud\erp_backend\apisix\setup-routes.sh root@<centos-ip>:/opt/apisix/
+scp E:\study\SOLO-ERP_Cloud\erp_backend\apisix\docker-compose.yml root@<centos-ip>:/opt/apisix/
+```
+
+```bash
+# === SSH 登录到 CentOS 执行 ===
+ssh root@<centos-ip>
+cd /opt/apisix
+
+# 2. 赋予执行权限
+chmod +x setup-routes.sh
+
+# 3. 完全重建容器（适用于修改 docker-compose.yml）
+docker-compose down
+docker-compose up -d
+
+# 4. 等待所有服务启动
+sleep 15
+
+# 5. 验证路由配置（etcd已持久化，无需重新配置）
+curl http://localhost:9080/apisix/admin/routes -H "X-API-KEY: edd1c9f034335f136f87ad84b625c8f1" | jq '.list | length'
+# 应该返回路由数量（例如：10）
+```
+
+---
+
+### 场景 3：完整更新流程（最稳妥）
+
+```bash
+# === 在 Windows PowerShell 中执行 ===
+
+# 1. 上传整个 apisix 文件夹
+scp -r E:\study\SOLO-ERP_Cloud\erp_backend\apisix\* root@<centos-ip>:/opt/apisix/
+```
+
+```bash
+# === SSH 登录到 CentOS 执行 ===
+ssh root@<centos-ip>
+cd /opt/apisix
+
+# 2. 赋予执行权限
+chmod +x install.sh deploy-centos.sh setup-routes.sh
+
+# 3. 停止所有服务
+docker-compose down
+
+# 4. 重新启动
+docker-compose up -d
+
+# 5. 等待服务启动
+sleep 15
+
+# 6. 检查容器状态
+docker-compose ps
+
+# 7. 验证路由配置（etcd已持久化，无需重新配置）
+echo "=== 路由数量 ==="
+curl -s http://localhost:9080/apisix/admin/routes -H "X-API-KEY: edd1c9f034335f136f87ad84b625c8f1" | jq '.list | length'
+
+echo "=== 测试租户转换 ==="
+curl -H "X-Tenant-Id: TENANT001" http://localhost:9080/api/purchase/orders
+```
+
+---
+
+### ⚠️ 重要提示
+
+1. **路由配置已持久化**：APISIX 的路由配置存储在 etcd 中，且 etcd 数据已挂载到宿主机 `/home/lucky/apisix/etcd`，理论上重启容器后路由配置**不会丢失**。
+
+2. **但建议始终重新配置路由**：如果修改了 `setup-routes.sh` 中的路由定义（如 upstream 地址、插件配置等），必须重新执行 `bash setup-routes.sh` 才能使变更生效。为确保一致性，建议在完整更新后都执行一次路由配置。
+
+3. **插件代码立即生效**：修改 `.lua` 文件后，只需 `docker-compose restart apisix` 即可生效，无需重新配置路由。
+
+4. **检查日志**：每次更新后务必查看日志，确认没有语法错误：
+   ```bash
+   docker logs --tail 100 apisix | grep -i error
+   ```
+
+5. **备份配置**：在生产环境更新前，建议备份当前配置：
+   ```bash
+   # 备份路由配置
+   curl -s http://localhost:9080/apisix/admin/routes -H "X-API-KEY: edd1c9f034335f136f87ad84b625c8f1" > routes-backup.json
+   
+   # 备份上游配置
+   curl -s http://localhost:9080/apisix/admin/upstreams -H "X-API-KEY: edd1c9f034335f136f87ad84b625c8f1" > upstreams-backup.json
+   ```
+
+6. **何时必须重新配置路由**：
+   - 修改了 `setup-routes.sh` 中的路由定义
+   - 手动删除了 etcd 数据目录：`rm -rf /home/lucky/apisix/etcd/*`
+   - 执行了带卷删除：`docker-compose down -v`
+   - 迁移到新服务器
+   - 发现路由配置未生效时
+
+---
+
 ## 🔍 管理命令
 
 ```bash

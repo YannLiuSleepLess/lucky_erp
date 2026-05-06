@@ -2,11 +2,11 @@ package com.erp.purchase.interfaces.controller;
 
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
-import com.erp.purchase.application.dto.PurchaseOrderItemDTO;
-import com.erp.purchase.application.dto.PurchaseOrderReqDTO;
-import com.erp.purchase.application.dto.PurchaseOrderRespDTO;
-import com.erp.purchase.application.dto.req.PurchaseOrderPageQueryReqDTO;
 import com.erp.purchase.application.service.PurchaseOrderAppService;
+import com.erp.purchase.domain.dto.PurchaseOrderItemDTO;
+import com.erp.purchase.domain.dto.PurchaseOrderReqDTO;
+import com.erp.purchase.domain.dto.PurchaseOrderRespDTO;
+import com.erp.purchase.domain.dto.req.PurchaseOrderPageQueryReqDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -132,13 +132,16 @@ public class PurchaseOrderController {
     /**
      * 审核采购订单
      *
-     * @param id 采购订单ID
+     * @param id          采购订单ID
+     * @param warehouseId 目标仓库ID
      * @return 操作结果
      */
-    @Operation(summary = "审核采购订单", description = "将采购订单状态设置为审核通过")
+    @Operation(summary = "审核采购订单", description = "将采购订单状态设置为审核通过，并指定入库仓库")
     @PutMapping("/{id}/audit")
-    public R<Void> audit(@Parameter(description = "采购订单ID", required = true) @PathVariable Long id) {
-        purchaseOrderAppService.auditPurchaseOrder(id);
+    public R<Void> audit(
+            @Parameter(description = "采购订单ID", required = true) @PathVariable Long id,
+            @Parameter(description = "目标仓库ID", required = true) @RequestParam Long warehouseId) {
+        purchaseOrderAppService.auditPurchaseOrder(id, warehouseId);
         return R.ok();
     }
 

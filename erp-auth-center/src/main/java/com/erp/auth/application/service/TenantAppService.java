@@ -1,7 +1,7 @@
 package com.erp.auth.application.service;
 
 import com.erp.auth.application.assembler.TenantConvert;
-import com.erp.auth.application.dto.TenantDTO;
+import com.erp.auth.domain.dto.TenantDTO;
 import com.erp.auth.domain.entity.Tenant;
 import com.erp.auth.domain.service.TenantDomainService;
 import lombok.RequiredArgsConstructor;
@@ -130,17 +130,6 @@ public class TenantAppService {
     }
 
     /**
-     * 设置当前租户
-     *
-     * @param tenantId 租户ID
-     */
-    public void setCurrentTenant(Long tenantId) {
-        logger.info("设置当前租户，ID: {}", tenantId);
-        tenantDomainService.setCurrentTenant(tenantId);
-        logger.info("设置当前租户成功，ID: {}", tenantId);
-    }
-
-    /**
      * 获取当前租户
      *
      * @return 租户ID
@@ -149,6 +138,17 @@ public class TenantAppService {
         Long tenantId = tenantDomainService.getCurrentTenant();
         logger.info("获取当前租户，ID: {}", tenantId);
         return tenantId;
+    }
+
+    /**
+     * 设置当前租户
+     *
+     * @param tenantId 租户ID
+     */
+    public void setCurrentTenant(Long tenantId) {
+        logger.info("设置当前租户，ID: {}", tenantId);
+        tenantDomainService.setCurrentTenant(tenantId);
+        logger.info("设置当前租户成功，ID: {}", tenantId);
     }
 
     /**

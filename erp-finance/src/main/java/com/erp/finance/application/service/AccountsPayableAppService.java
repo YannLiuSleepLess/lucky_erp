@@ -6,13 +6,17 @@ import com.erp.common.mq.EventMessagePublisher;
 import com.erp.common.mq.RabbitMQConstants;
 import com.erp.common.result.PageResult;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.finance.application.dto.req.AccountsPayablePageQueryReqDTO;
-import com.erp.finance.application.dto.req.PaymentRecordPageQueryReqDTO;
-import com.erp.finance.application.dto.resp.AccountsPayableItemDTO;
-import com.erp.finance.application.dto.resp.PaymentRecordItemDTO;
+import com.erp.common.utils.BusinessNoGenerator;
+import com.erp.finance.application.assembler.AccountsPayableStatisticsAssembler;
 import com.erp.finance.constant.FinanceStatusConstant;
+import com.erp.finance.domain.dto.req.AccountsPayablePageQueryReqDTO;
+import com.erp.finance.domain.dto.req.PaymentRecordPageQueryReqDTO;
+import com.erp.finance.domain.dto.resp.AccountsPayableItemDTO;
+import com.erp.finance.domain.dto.resp.AccountsPayableStatisticsDTO;
+import com.erp.finance.domain.dto.resp.PaymentRecordItemDTO;
 import com.erp.finance.domain.entity.AccountsPayable;
 import com.erp.finance.domain.entity.PaymentRecord;
+import com.erp.finance.domain.entity.valueObject.AccountsPayableStatistics;
 import com.erp.finance.domain.event.PaymentCompletedEvent;
 import com.erp.finance.domain.repository.AccountsPayableRepository;
 import com.erp.finance.domain.repository.PaymentRecordRepository;
@@ -26,9 +30,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -44,6 +51,7 @@ public class AccountsPayableAppService {
     private final PaymentRecordRepository paymentRecordRepository;
     private final AccountsPayableCalculationService accountsPayableCalculationService;
     private final EventMessagePublisher eventMessagePublisher;
+    private final BusinessNoGenerator businessNoGenerator;
 
     /**
      * 生成应付账款（手动触发，用于Controller调用）
@@ -119,24 +127,36 @@ public class AccountsPayableAppService {
 
         // 生成付款编号（如果前端未提供）
         if (paymentRecord.getPaymentInfo().getPaymentNo() == null || paymentRecord.getPaymentInfo().getPaymentNo().isEmpty()) {
-            String paymentNo = "PAY" + System.currentTimeMillis() + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+            String paymentNo = businessNoGenerator.generatePaymentNo();
             paymentRecord.getPaymentInfo().setPaymentNo(paymentNo);
         }
 
         paymentRecord.setAccountsPayableId(accountsPayableId);
         paymentRecord.setTenantId(TenantContextHolder.getTenantId());
-        accountsPayable.addPaymentRecord(paymentRecord);
 
-        // 重新计算已付金额和未付金额
+        // 校验付款金额：付款金额必须大于0
+        BigDecimal paymentAmount = paymentRecord.getPaymentInfo().getPaymentAmount();
+        if (paymentAmount == null || paymentAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException("付款金额必须大于0");
+        }
+
+        // 校验付款金额：付款金额 + 已付金额不能超过应付金额
         var payableInfo = accountsPayable.getPayableInfo();
         BigDecimal currentPaidAmount = payableInfo.getPaidAmount() != null ? payableInfo.getPaidAmount() : BigDecimal.ZERO;
-        BigDecimal paymentAmount = paymentRecord.getPaymentInfo().getPaymentAmount();
+        BigDecimal payableAmount = payableInfo.getPayableAmount();
+        BigDecimal totalPaidAfterPayment = currentPaidAmount.add(paymentAmount);
+
+        if (totalPaidAfterPayment.compareTo(payableAmount) > 0) {
+            throw new BusinessException("付款金额超出应付金额，应付金额: " + payableAmount + "，已付金额: " + currentPaidAmount + "，本次付款: " + paymentAmount);
+        }
+
+        accountsPayable.addPaymentRecord(paymentRecord);
 
         // 累加已付金额
-        payableInfo.setPaidAmount(currentPaidAmount.add(paymentAmount));
+        payableInfo.setPaidAmount(totalPaidAfterPayment);
 
         // 重新计算未付金额 = 应付金额 - 已付金额
-        payableInfo.setUnpaidAmount(payableInfo.getPayableAmount().subtract(payableInfo.getPaidAmount()));
+        payableInfo.setUnpaidAmount(payableAmount.subtract(totalPaidAfterPayment));
 
         // 更新应付账款状态
         accountsPayableCalculationService.updatePayableStatus(accountsPayable);
@@ -259,27 +279,38 @@ public class AccountsPayableAppService {
                     .collect(Collectors.toMap(AccountsPayable::getId, ap -> ap));
         }
 
-        // 4. 转换为DTO并填充应付账款信息
+        // 4. 转换为DTO
         List<PaymentRecordItemDTO> itemDTOList = PaymentRecordPageConvert.INSTANCE
                 .toItemListDTO(paymentRecordPage.getRecords());
-        List<PaymentRecordItemDTO> filledList = PaymentRecordPageConvert.INSTANCE
-                .fillAccountsPayableInfo(itemDTOList, accountsPayableMap);
 
-        // 5. 如果指定了供应商ID，在内存中过滤（因为供应商ID在应付账款表中）
+        // 5. 填充应付账款关联信息（业务逻辑在应用服务层）
+        final Map<Long, AccountsPayable> payableMap = accountsPayableMap;
+        itemDTOList.forEach(dto -> {
+            if (dto.getAccountsPayableId() != null) {
+                AccountsPayable accountsPayable = payableMap.get(dto.getAccountsPayableId());
+                if (accountsPayable != null && accountsPayable.getPayableInfo() != null) {
+                    dto.setPayableNo(accountsPayable.getPayableInfo().getPayableNo());
+                    dto.setSupplierId(accountsPayable.getPayableInfo().getSupplierId());
+                    dto.setSupplierName(accountsPayable.getPayableInfo().getSupplierName());
+                }
+            }
+        });
+
+        // 6. 如果指定了供应商ID，在内存中过滤（因为供应商ID在应付账款表中）
         if (queryReqDTO.getSupplierId() != null) {
             Long supplierId = queryReqDTO.getSupplierId();
-            filledList = filledList.stream()
+            itemDTOList = itemDTOList.stream()
                     .filter(dto -> supplierId.equals(dto.getSupplierId()))
                     .collect(Collectors.toList());
         }
 
-        // 6. 返回分页结果
+        // 7. 返回分页结果
         return PageResult.of(
                 paymentRecordPage.getTotal(),
                 paymentRecordPage.getPages(),
                 (int) paymentRecordPage.getCurrent(),
                 (int) paymentRecordPage.getSize(),
-                filledList
+                itemDTOList
         );
     }
 
@@ -355,5 +386,60 @@ public class AccountsPayableAppService {
         }
         log.warn("不支持的类型: {}", value.getClass().getName());
         return null;
+    }
+
+    /**
+     * 获取应付账款统计数据
+     * <p>统计应付总额、本月新增应付总额、已付总额、本月付款总额、未付总额、未付占比、逾期总额</p>
+     * <p>优化：使用单次SQL聚合查询，提升性能</p>
+     *
+     * @return 应付账款统计数据
+     */
+    @Transactional(readOnly = true)
+    public AccountsPayableStatisticsDTO getStatistics() {
+        Long tenantId = TenantContextHolder.getTenantId();
+
+        // 1. 计算本月的开始和结束日期
+        LocalDate now = LocalDate.now();
+        LocalDate firstDayOfMonth = now.withDayOfMonth(1);
+        LocalDate lastDayOfMonth = now.withDayOfMonth(now.lengthOfMonth());
+
+        Date startDate = Date.from(firstDayOfMonth.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        Date endDate = Date.from(lastDayOfMonth.atTime(23, 59, 59).atZone(ZoneId.systemDefault()).toInstant());
+        Date currentDate = new Date();
+
+        log.info("应付账款统计查询参数：tenantId={}, startDate={}, endDate={}, currentDate={}",
+                tenantId, startDate, endDate, currentDate);
+
+        // 2. 调用领域仓储接口获取统计数据（基础设施层自动完成PO→领域对象转换）
+        AccountsPayableStatistics statistics = accountsPayableRepository.getStatistics(tenantId, startDate, endDate, currentDate);
+
+        // 3. 单独查询本月付款总额（因为数据在payment_record表）
+        BigDecimal monthlyPaymentAmount = paymentRecordRepository.sumMonthlyPaymentAmount(tenantId, startDate, endDate);
+
+        // 4. 计算未付占比
+        BigDecimal totalPayableAmount = statistics.getTotalPayableAmount();
+        BigDecimal totalUnpaidAmount = statistics.getTotalUnpaidAmount();
+
+        BigDecimal unpaidRatio = BigDecimal.ZERO;
+        if (totalPayableAmount.compareTo(BigDecimal.ZERO) > 0) {
+            unpaidRatio = totalUnpaidAmount
+                    .divide(totalPayableAmount, 4, RoundingMode.HALF_UP)
+                    .multiply(new BigDecimal("100"));
+        }
+
+        // 5. 使用Assembler将领域层值对象转换为应用层DTO
+        AccountsPayableStatisticsDTO result = AccountsPayableStatisticsAssembler.INSTANCE.toDTO(statistics);
+
+        // 6. 设置单独计算的字段（本月付款、未付占比）
+        result.setMonthlyPaymentAmount(monthlyPaymentAmount != null ? monthlyPaymentAmount : BigDecimal.ZERO);
+        result.setUnpaidRatio(unpaidRatio);
+
+        log.info("应付账款统计数据（优化版-2次SQL查询）：tenantId={}, 应付总额={}, 本月新增={}, 已付总额={}, 本月付款={}, 未付总额={}, 未付占比={}%, 逾期总额={}",
+                tenantId, result.getTotalPayableAmount(), result.getMonthlyNewPayableAmount(),
+                result.getTotalPaidAmount(), result.getMonthlyPaymentAmount(),
+                result.getTotalUnpaidAmount(), result.getUnpaidRatio(), result.getOverdueAmount());
+
+        return result;
     }
 }

@@ -59,4 +59,28 @@ public class InventoryPO extends BaseEntity {
      */
     @TableField("location_no")
     private String locationNo;
+
+    /**
+     * 物料编码（冗余字段）
+     */
+    @TableField("material_code")
+    private String materialCode;
+
+    /**
+     * 物料名称（冗余字段）
+     */
+    @TableField("material_name")
+    private String materialName;
+
+    /**
+     * 仓库编码（冗余字段）
+     */
+    @TableField("warehouse_code")
+    private String warehouseCode;
+
+    /**
+     * 仓库名称（冗余字段）
+     */
+    @TableField("warehouse_name")
+    private String warehouseName;
 }

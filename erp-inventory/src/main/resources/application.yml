@@ -5,34 +5,18 @@ spring:
     name: erp-inventory
   config:
     import:
+      - optional:nacos:erp-middleware.yml
       - optional:nacos:erp-inventory.yml
-  rabbitmq:
-    host: 192.168.137.129
-    port: 5672
-    username: guest
-    password: guest
-    virtual-host: /
-    # 启用发布者确认机制（ConfirmCallback 必需）
-    publisher-confirm-type: correlated
-    # 启用返回回调（ReturnCallback 必需）
-    publisher-returns: true
-  data:
-    redis:
-      host: 192.168.137.129
-      port: 6379
-      database: 0
   cloud:
     nacos:
       discovery:
-        enabled: true
-        server-addr: 192.168.137.129:8848
-        namespace: erp-dev
+        server-addr: ${NACOS_SERVER_ADDR:192.168.137.129:8848}
+        namespace: erp-${spring.profiles.active:dev}
         service: erp-inventory
-        # 配置Windows宿主机IP(VMnet8网卡IP),让虚拟机中的Nacos能正确路由到本机服务
-        ip: 192.168.137.1
+        # Nacos注册IP由环境变量NACOS_REGISTER_IP或对应Profile配置决定
       config:
-        server-addr: 192.168.137.129:8848
-        namespace: erp-dev
+        server-addr: ${NACOS_SERVER_ADDR:192.168.137.129:8848}
+        namespace: erp-${spring.profiles.active:dev}
         file-extension: yml
   mvc:
     throw-exception-if-no-handler-found: true
@@ -51,6 +35,7 @@ erp:
   mq:
     outbox:
       enabled: true
+      scan-interval: 60000  # 扫描间隔：1分钟
   # 日志配置
   log:
     enabled: true

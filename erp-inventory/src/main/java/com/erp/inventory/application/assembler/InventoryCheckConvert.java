@@ -1,21 +1,17 @@
 package com.erp.inventory.application.assembler;
 
-import com.erp.inventory.application.dto.InventoryCheckItemReqDTO;
-import com.erp.inventory.application.dto.InventoryCheckItemRespDTO;
-import com.erp.inventory.application.dto.InventoryCheckReqDTO;
-import com.erp.inventory.application.dto.InventoryCheckRespDTO;
+import com.erp.inventory.domain.dto.InventoryCheckItemReqDTO;
+import com.erp.inventory.domain.dto.InventoryCheckItemRespDTO;
+import com.erp.inventory.domain.dto.InventoryCheckReqDTO;
+import com.erp.inventory.domain.dto.InventoryCheckRespDTO;
+import com.erp.inventory.domain.dto.resp.InventoryCheckPageDTO;
 import com.erp.inventory.domain.entity.InventoryCheck;
 import com.erp.inventory.domain.entity.InventoryCheckItem;
-import com.erp.inventory.domain.entity.valueobject.CheckInfo;
-import com.erp.inventory.domain.entity.valueobject.CheckItemInfo;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
 import org.mapstruct.factory.Mappers;
-import org.springframework.util.CollectionUtils;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 @Mapper(componentModel = "spring")
@@ -23,9 +19,13 @@ public interface InventoryCheckConvert {
     InventoryCheckConvert INSTANCE = Mappers.getMapper(InventoryCheckConvert.class);
 
     @Mappings({
-            @Mapping(target = "tenantId", source = "tenantId"),
-            @Mapping(target = "checkInfo", expression = "java(buildCheckInfo(inventoryCheckReqDTO))"),
-            @Mapping(target = "items", expression = "java(convertItemList(inventoryCheckReqDTO.getItems()))")
+            @Mapping(source = "checkNo", target = "checkInfo.checkNo"),
+            @Mapping(source = "checkDate", target = "checkInfo.checkDate"),
+            @Mapping(source = "warehouseId", target = "checkInfo.warehouseId"),
+            @Mapping(source = "warehouseName", target = "checkInfo.warehouseName"),
+            @Mapping(source = "status", target = "checkInfo.status"),
+            @Mapping(source = "remark", target = "checkInfo.remark"),
+            @Mapping(target = "items", source = "items")
     })
     InventoryCheck inventoryCheckReqDTOToEntityConvert(InventoryCheckReqDTO inventoryCheckReqDTO);
 
@@ -34,67 +34,44 @@ public interface InventoryCheckConvert {
             @Mapping(target = "checkNo", source = "checkInfo.checkNo"),
             @Mapping(target = "checkDate", source = "checkInfo.checkDate"),
             @Mapping(target = "warehouseId", source = "checkInfo.warehouseId"),
+            @Mapping(target = "warehouseName", source = "checkInfo.warehouseName"),
             @Mapping(target = "status", source = "checkInfo.status"),
             @Mapping(target = "remark", source = "checkInfo.remark"),
-            @Mapping(target = "items", expression = "java(convertItemRespList(inventoryCheck.getItems()))")
+            @Mapping(target = "items", source = "items")
     })
     InventoryCheckRespDTO inventoryCheckToDTO(InventoryCheck inventoryCheck);
 
-    default CheckInfo buildCheckInfo(InventoryCheckReqDTO dto) {
-        if (dto == null) {
-            return null;
-        }
-        return new CheckInfo(
-                dto.getCheckNo(),
-                dto.getCheckDate(),
-                dto.getWarehouseId(),
-                dto.getStatus(),
-                dto.getRemark()
-        );
-    }
+    /**
+     * 转换盘点单实体为分页DTO（仅基础字段）
+     * <p>统计数据由应用服务层计算</p>
+     */
+    @Mappings({
+            @Mapping(target = "checkNo", source = "checkInfo.checkNo"),
+            @Mapping(target = "checkDate", source = "checkInfo.checkDate"),
+            @Mapping(target = "warehouseId", source = "checkInfo.warehouseId"),
+            @Mapping(target = "warehouseName", source = "checkInfo.warehouseName"),
+            @Mapping(target = "status", source = "checkInfo.status"),
+            @Mapping(target = "remark", source = "checkInfo.remark")
+    })
+    InventoryCheckPageDTO inventoryCheckToPageDTO(InventoryCheck inventoryCheck);
 
-    default List<InventoryCheckItem> convertItemList(List<InventoryCheckItemReqDTO> itemDTOs) {
-        if (CollectionUtils.isEmpty(itemDTOs)) {
-            return Collections.emptyList();
-        }
-        List<InventoryCheckItem> items = new ArrayList<>();
-        for (InventoryCheckItemReqDTO itemDTO : itemDTOs) {
-            items.add(inventoryCheckItemReqDTOToEntity(itemDTO));
-        }
-        return items;
-    }
+    /**
+     * 转换盘点明细实体列表为响应DTO列表
+     * <p>MapStruct自动生成实现</p>
+     */
+    List<InventoryCheckItemRespDTO> convertItemRespList(List<InventoryCheckItem> items);
 
     @Mappings({
             @Mapping(target = "inventoryCheckId", source = "inventoryCheckId"),
-            @Mapping(target = "checkItemInfo", expression = "java(buildCheckItemInfo(itemDTO))")
+            @Mapping(source = "materialId", target = "checkItemInfo.materialId"),
+            @Mapping(source = "systemQuantity", target = "checkItemInfo.systemInventoryQuantity"),
+            @Mapping(source = "actualQuantity", target = "checkItemInfo.actualInventoryQuantity"),
+            @Mapping(source = "diffQuantity", target = "checkItemInfo.differenceQuantity"),
+            @Mapping(source = "diffReason", target = "checkItemInfo.differenceReason"),
+            @Mapping(target = "checkItemInfo.batchNo", ignore = true),
+            @Mapping(target = "checkItemInfo.locationNo", ignore = true)
     })
     InventoryCheckItem inventoryCheckItemReqDTOToEntity(InventoryCheckItemReqDTO itemDTO);
-
-    default CheckItemInfo buildCheckItemInfo(InventoryCheckItemReqDTO dto) {
-        if (dto == null) {
-            return null;
-        }
-        return new CheckItemInfo(
-                dto.getMaterialId(),
-                dto.getSystemQuantity(),
-                dto.getActualQuantity(),
-                dto.getDiffQuantity(),
-                dto.getDiffReason(),
-                null, // batchNo
-                null  // locationNo
-        );
-    }
-
-    default List<InventoryCheckItemRespDTO> convertItemRespList(List<InventoryCheckItem> items) {
-        if (CollectionUtils.isEmpty(items)) {
-            return Collections.emptyList();
-        }
-        List<InventoryCheckItemRespDTO> itemDTOs = new ArrayList<>();
-        for (InventoryCheckItem item : items) {
-            itemDTOs.add(inventoryCheckItemToRespDTO(item));
-        }
-        return itemDTOs;
-    }
 
     @Mappings({
             @Mapping(target = "inventoryCheckId", source = "inventoryCheckId"),

@@ -36,6 +36,12 @@ public class SaleOrderPO extends BaseEntity {
     private Long customerId;
 
     /**
+     * 客户名称（冗余字段）
+     */
+    @TableField("customer_name")
+    private String customerName;
+
+    /**
      * 订单总金额
      */
     @TableField("total_amount")

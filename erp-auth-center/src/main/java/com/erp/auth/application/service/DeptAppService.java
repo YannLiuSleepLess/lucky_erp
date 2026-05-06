@@ -2,9 +2,9 @@ package com.erp.auth.application.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.erp.auth.application.assembler.DeptConvert;
-import com.erp.auth.application.dto.DeptDTO;
-import com.erp.auth.application.dto.DeptItemDTO;
-import com.erp.auth.application.dto.req.DeptPageQueryReqDTO;
+import com.erp.auth.domain.dto.DeptDTO;
+import com.erp.auth.domain.dto.DeptItemDTO;
+import com.erp.auth.domain.dto.req.DeptPageQueryReqDTO;
 import com.erp.auth.domain.entity.Dept;
 import com.erp.auth.domain.entity.User;
 import com.erp.auth.domain.repository.DeptRepository;

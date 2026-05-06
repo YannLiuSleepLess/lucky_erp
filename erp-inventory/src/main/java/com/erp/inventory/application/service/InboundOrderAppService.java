@@ -5,21 +5,20 @@ import com.erp.common.exception.BusinessException;
 import com.erp.common.mq.EventMessagePublisher;
 import com.erp.common.mq.RabbitMQConstants;
 import com.erp.common.result.PageResult;
-import com.erp.common.result.R;
+import com.erp.common.tenant.TenantContextHolder;
+import com.erp.common.utils.BusinessNoGenerator;
 import com.erp.inventory.application.assembler.InboundOrderConvert;
 import com.erp.inventory.application.assembler.InboundOrderPageConvert;
-import com.erp.inventory.application.dto.InboundOrderItemRespDTO;
-import com.erp.inventory.application.dto.InboundOrderReqDTO;
-import com.erp.inventory.application.dto.InboundOrderRespDTO;
-import com.erp.inventory.application.dto.req.InboundOrderPageQueryReqDTO;
-import com.erp.inventory.application.dto.resp.InboundOrderItemDTO;
+import com.erp.inventory.constant.InboundStatusConstant;
+import com.erp.inventory.domain.dto.*;
+import com.erp.inventory.domain.dto.req.InboundOrderPageQueryReqDTO;
+import com.erp.inventory.domain.dto.resp.InboundOrderItemDTO;
 import com.erp.inventory.domain.entity.InboundOrder;
-import com.erp.inventory.domain.entity.valueobject.InboundInfo;
 import com.erp.inventory.domain.event.InboundConfirmedEvent;
+import com.erp.inventory.domain.repository.BasicDataRepository;
 import com.erp.inventory.domain.repository.InboundOrderRepository;
 import com.erp.inventory.domain.service.InventoryChangeService;
 import com.erp.inventory.exception.InventoryErrorCodeEnum;
-import com.erp.inventory.infrastructure.feign.BasicDataFeignClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,11 +40,12 @@ public class InboundOrderAppService {
     private final InboundOrderRepository inboundOrderRepository;
     private final InventoryChangeService inventoryChangeService;
     private final EventMessagePublisher eventMessagePublisher;
-    private final BasicDataFeignClient basicDataFeignClient;
+    private final BasicDataRepository basicDataRepository;
+    private final BusinessNoGenerator businessNoGenerator;
 
     @Transactional(rollbackFor = Exception.class)
     public void createInboundOrder(InboundOrderReqDTO reqDTO) {
-        Long tenantId = com.erp.common.tenant.TenantContextHolder.getTenantId();
+        Long tenantId = TenantContextHolder.getTenantId();
 
         // 幂等性检查：根据采购订单ID查询是否已存在入库单
         if (reqDTO.getPurchaseOrderId() != null) {
@@ -58,20 +58,13 @@ public class InboundOrderAppService {
         }
 
         try {
+            // 在 DTO 层面补充系统字段
+            reqDTO.setInboundNo(businessNoGenerator.generateStockInNo());
+            reqDTO.setStatus(InboundStatusConstant.STATUS_PENDING);
+
+            // MapStruct 转换（会自动将 DTO 字段映射到值对象）
             InboundOrder inboundOrder = InboundOrderConvert.INSTANCE.inboundOrderReqDTOToEntityConvert(reqDTO);
-            if (inboundOrder.getInboundInfo() != null) {
-                inboundOrder.updateInboundInfo(new InboundInfo(
-                        inboundOrder.getInboundInfo().getInboundNo(),
-                        inboundOrder.getInboundInfo().getInboundDate(),
-                        inboundOrder.getInboundInfo().getPurchaseOrderId(),
-                        inboundOrder.getInboundInfo().getPurchaseOrderNo(),
-                        inboundOrder.getInboundInfo().getWarehouseId(),
-                        inboundOrder.getInboundInfo().getWarehouseName(),
-                        inboundOrder.getInboundInfo().getTotalAmount(), // ✅ 使用DTO传入的总金额
-                        1,
-                        inboundOrder.getInboundInfo().getRemark()
-                ));
-            }
+
             inboundOrderRepository.save(inboundOrder);
         } catch (org.springframework.dao.DuplicateKeyException e) {
             // 数据库唯一约束冲突（并发场景）
@@ -82,11 +75,11 @@ public class InboundOrderAppService {
     @Transactional(rollbackFor = Exception.class)
     public void updateInboundOrder(InboundOrderReqDTO reqDTO) {
         if (reqDTO.getId() == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_ID_REQUIRED.getCode(), InventoryErrorCodeEnum.INBOUND_ORDER_ID_REQUIRED.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_ID_REQUIRED);
         }
         InboundOrder existingOrder = inboundOrderRepository.findById(reqDTO.getId());
         if (existingOrder == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND.getCode(), InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND);
         }
 
         InboundOrder updatedOrder = InboundOrderConvert.INSTANCE.inboundOrderReqDTOToEntityConvert(reqDTO);
@@ -101,7 +94,7 @@ public class InboundOrderAppService {
     public void deleteInboundOrder(Long id) {
         InboundOrder inboundOrder = inboundOrderRepository.findById(id);
         if (inboundOrder == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND.getCode(), InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND);
         }
         inboundOrderRepository.deleteById(id);
     }
@@ -110,7 +103,7 @@ public class InboundOrderAppService {
     public InboundOrderRespDTO getInboundOrderById(Long id) {
         InboundOrder inboundOrder = inboundOrderRepository.findById(id);
         if (inboundOrder == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND.getCode(), InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND);
         }
 
         // 转换为DTO
@@ -124,15 +117,13 @@ public class InboundOrderAppService {
                     .collect(Collectors.toList());
 
             try {
-                R<Map<Long, BasicDataFeignClient.MaterialInfoDTO>> result =
-                        basicDataFeignClient.batchQueryMaterials(materialIds);
+                Map<Long, MaterialInfoDTO> materialMap =
+                        basicDataRepository.batchQueryMaterials(materialIds);
 
-                if (result != null && result.getCode() == 200 && result.getData() != null) {
-                    Map<Long, BasicDataFeignClient.MaterialInfoDTO> materialMap = result.getData();
-
+                if (materialMap != null && !materialMap.isEmpty()) {
                     // 填充物料信息
                     for (InboundOrderItemRespDTO itemDTO : respDTO.getItems()) {
-                        BasicDataFeignClient.MaterialInfoDTO material = materialMap.get(itemDTO.getMaterialId());
+                        MaterialInfoDTO material = materialMap.get(itemDTO.getMaterialId());
                         if (material != null) {
                             itemDTO.setMaterialCode(material.getMaterialCode());
                             itemDTO.setMaterialName(material.getMaterialName());
@@ -161,17 +152,27 @@ public class InboundOrderAppService {
     public void confirmInboundOrder(Long id) {
         InboundOrder inboundOrder = inboundOrderRepository.findById(id);
         if (inboundOrder == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND.getCode(), InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND);
         }
 
-        // 1. 更新入库单状态为已完成
+        // 1. 应用层批量查询物料和仓库信息（用于填充库存冗余字段）
+        List<Long> materialIds = inboundOrder.getItems().stream()
+                .map(item -> item.getInboundItemInfo().getMaterialId())
+                .distinct()
+                .collect(Collectors.toList());
+        Long warehouseId = inboundOrder.getInboundInfo().getWarehouseId();
+
+        Map<Long, MaterialInfoDTO> materialMap = basicDataRepository.batchQueryMaterials(materialIds);
+        Map<Long, WarehouseInfoDTO> warehouseMap = basicDataRepository.batchQueryWarehouses(List.of(warehouseId));
+
+        // 2. 更新入库单状态为已完成
         inboundOrder.confirm();
         inboundOrderRepository.update(inboundOrder);
 
-        // 2. 增加库存数量
-        inventoryChangeService.handleInbound(inboundOrder);
+        // 3. 增加库存数量（传递冗余字段数据）
+        inventoryChangeService.handleInbound(inboundOrder, materialMap, warehouseMap);
 
-        // 3. 发布入库单确认事件（使用Outbox模式）
+        // 4. 发布入库单确认事件（使用Outbox模式）
         List<InboundConfirmedEvent.InboundItem> items = inboundOrder.getItems().stream()
                 .map(item -> new InboundConfirmedEvent.InboundItem(
                         item.getInboundItemInfo().getMaterialId(),
@@ -195,7 +196,7 @@ public class InboundOrderAppService {
     public void cancelInboundOrder(Long id) {
         InboundOrder inboundOrder = inboundOrderRepository.findById(id);
         if (inboundOrder == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND.getCode(), InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND);
         }
         inboundOrder.cancel();
         inboundOrderRepository.update(inboundOrder);

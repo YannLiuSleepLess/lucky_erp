@@ -33,7 +33,17 @@ public interface StockOutConvert {
      */
     @Mappings({
             @Mapping(target = "items", ignore = true),
-            @Mapping(target = "stockOutInfo", expression = "java(mapToStockOutInfo(stockOutPO))")
+            @Mapping(target = "stockOutInfo.stockOutNo", source = "stockOutNo"),
+            @Mapping(target = "stockOutInfo.stockOutDate", source = "stockOutDate"),
+            @Mapping(target = "stockOutInfo.customerId", source = "customerId"),
+            @Mapping(target = "stockOutInfo.customerName", source = "customerName"),
+            @Mapping(target = "stockOutInfo.saleOrderId", source = "saleOrderId"),
+            @Mapping(target = "stockOutInfo.orderNo", source = "orderNo"),
+            @Mapping(target = "stockOutInfo.warehouseId", source = "warehouseId"),
+            @Mapping(target = "stockOutInfo.warehouseName", source = "warehouseName"),
+            @Mapping(target = "stockOutInfo.status", source = "status"),
+            @Mapping(target = "stockOutInfo.totalAmount", source = "totalAmount"),
+            @Mapping(target = "stockOutInfo.remark", source = "remark")
     })
     StockOut stockOutPOToEntity(StockOutPO stockOutPO);
 
@@ -44,10 +54,6 @@ public interface StockOutConvert {
      * @param stockOutItemPOs 出库项PO列表
      * @return 销售出库单实体
      */
-    @Mappings({
-            @Mapping(target = "items", source = "items"),
-            @Mapping(target = "stockOutInfo", expression = "java(mapToStockOutInfo(stockOutPO))")
-    })
     default StockOut stockOutPOToEntity(StockOutPO stockOutPO, List<StockOutItemPO> stockOutItemPOs) {
         StockOut stockOut = stockOutPOToEntity(stockOutPO);
         if (stockOutItemPOs != null && !stockOutItemPOs.isEmpty()) {
@@ -66,8 +72,11 @@ public interface StockOutConvert {
             @Mapping(target = "stockOutNo", source = "stockOutInfo.stockOutNo"),
             @Mapping(target = "stockOutDate", source = "stockOutInfo.stockOutDate"),
             @Mapping(target = "customerId", source = "stockOutInfo.customerId"),
+            @Mapping(target = "customerName", source = "stockOutInfo.customerName"),
             @Mapping(target = "saleOrderId", source = "stockOutInfo.saleOrderId"),
+            @Mapping(target = "orderNo", source = "stockOutInfo.orderNo"),
             @Mapping(target = "warehouseId", source = "stockOutInfo.warehouseId"),
+            @Mapping(target = "warehouseName", source = "stockOutInfo.warehouseName"),
             @Mapping(target = "status", source = "stockOutInfo.status"),
             @Mapping(target = "totalAmount", source = "stockOutInfo.totalAmount"),
             @Mapping(target = "remark", source = "stockOutInfo.remark")
@@ -137,8 +146,11 @@ public interface StockOutConvert {
                 stockOutPO.getStockOutNo(),
                 stockOutPO.getStockOutDate(),
                 stockOutPO.getCustomerId(),
+                stockOutPO.getCustomerName(),
                 stockOutPO.getSaleOrderId(),
+                stockOutPO.getOrderNo(),
                 stockOutPO.getWarehouseId(),
+                stockOutPO.getWarehouseName(),
                 stockOutPO.getStatus(),
                 stockOutPO.getTotalAmount(),
                 stockOutPO.getRemark()

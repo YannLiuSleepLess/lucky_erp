@@ -1,12 +1,10 @@
 package com.erp.basic.interfaces.controller;
 
-import com.erp.basic.application.dto.BindSupplierRelationReqDTO;
-import com.erp.basic.application.dto.MaterialItemDTO;
-import com.erp.basic.application.dto.MaterialReqDTO;
-import com.erp.basic.application.dto.MaterialRespDTO;
-import com.erp.basic.application.dto.req.MaterialPageQueryReqDTO;
-import com.erp.basic.application.dto.req.UnbindSupplierRelationReqDTO;
 import com.erp.basic.application.service.MaterialAppService;
+import com.erp.basic.domain.dto.*;
+import com.erp.basic.domain.dto.req.MaterialPageQueryReqDTO;
+import com.erp.basic.domain.dto.req.UnbindSupplierRelationReqDTO;
+import com.erp.basic.domain.dto.resp.MaterialSimpleRespDTO;
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
 import io.swagger.v3.oas.annotations.Operation;
@@ -198,9 +196,23 @@ public class MaterialController {
      */
     @Operation(summary = "批量查询物料信息", description = "根据物料ID列表批量查询物料信息，返回Map结构便于快速查找")
     @GetMapping("/batch-query")
-    public R<Map<Long, MaterialAppService.MaterialInfoDTO>> batchQueryMaterials(
+    public R<Map<Long, MaterialSimpleRespDTO>> batchQueryMaterials(
             @Parameter(description = "物料ID列表", required = true) @RequestParam("materialIds") List<Long> materialIds) {
-        Map<Long, MaterialAppService.MaterialInfoDTO> result = materialAppService.batchQueryMaterials(materialIds);
+        Map<Long, MaterialSimpleRespDTO> result = materialAppService.batchQueryMaterials(materialIds);
+        return R.ok(result);
+    }
+
+    /**
+     * 批量查询物料的默认供应信息（供其他服务调用）
+     *
+     * @param materialIds 物料ID列表
+     * @return Map<物料ID, 默认供应信息>
+     */
+    @Operation(summary = "批量查询默认供应信息", description = "根据物料ID列表批量查询默认供应商信息，使用SQL联表查询优化性能")
+    @GetMapping("/batch-default-supplier-info")
+    public R<Map<Long, DefaultSupplierInfoDTO>> batchGetDefaultSupplierInfo(
+            @Parameter(description = "物料ID列表", required = true) @RequestParam("materialIds") List<Long> materialIds) {
+        Map<Long, DefaultSupplierInfoDTO> result = materialAppService.batchGetDefaultSupplierInfo(materialIds);
         return R.ok(result);
     }
 }

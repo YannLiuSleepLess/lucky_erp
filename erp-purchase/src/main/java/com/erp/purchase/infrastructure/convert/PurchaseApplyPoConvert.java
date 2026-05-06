@@ -17,7 +17,13 @@ public interface PurchaseApplyPoConvert {
 
     @Mappings({
             @Mapping(target = "items", ignore = true),
-            @Mapping(target = "applyInfo", expression = "java(new ApplyInfo(purchaseApplyPO.getApplyNo(), purchaseApplyPO.getApplyDate(), purchaseApplyPO.getApplicant(), purchaseApplyPO.getApplicantName(), purchaseApplyPO.getAuditStatus(), purchaseApplyPO.getTotalAmount(), purchaseApplyPO.getRemark()))")
+            @Mapping(target = "applyInfo.applyNo", source = "applyNo"),
+            @Mapping(target = "applyInfo.applyDate", source = "applyDate"),
+            @Mapping(target = "applyInfo.applicant", source = "applicant"),
+            @Mapping(target = "applyInfo.applicantName", source = "applicantName"),
+            @Mapping(target = "applyInfo.auditStatus", source = "auditStatus"),
+            @Mapping(target = "applyInfo.totalAmount", source = "totalAmount"),
+            @Mapping(target = "applyInfo.remark", source = "remark")
     })
     PurchaseApply purchaseApplyPOToEntity(PurchaseApplyPO purchaseApplyPO);
 
@@ -56,7 +62,9 @@ public interface PurchaseApplyPoConvert {
     }
 
     @Mappings({
-            @Mapping(target = "applyItemInfo", expression = "java(new ApplyItemInfo(purchaseApplyItemPO.getMaterialId(), purchaseApplyItemPO.getApplyQuantity(), purchaseApplyItemPO.getPurpose()))")
+            @Mapping(target = "applyItemInfo.materialId", source = "materialId"),
+            @Mapping(target = "applyItemInfo.applyQuantity", source = "applyQuantity"),
+            @Mapping(target = "applyItemInfo.purpose", source = "purpose")
     })
     PurchaseApplyItem purchaseApplyItemPOToEntity(PurchaseApplyItemPO purchaseApplyItemPO);
 

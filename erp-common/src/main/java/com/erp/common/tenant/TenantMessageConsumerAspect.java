@@ -1,5 +1,7 @@
 package com.erp.common.tenant;
 
+import com.erp.common.exception.BusinessException;
+import com.erp.common.exception.ErrorCodeEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -36,7 +38,7 @@ public class TenantMessageConsumerAspect {
             String queueName = extractQueueName(joinPoint);
             if (isMandatoryTenantQueue(queueName)) {
                 log.error("队列 {} 的消息缺少租户ID，拒绝处理", queueName);
-                throw new IllegalArgumentException("消息缺少必需的租户ID");
+                throw new BusinessException(ErrorCodeEnum.VALIDATION_ERROR);
             }
 
             log.warn("RabbitMQ 消息中未找到租户ID, 方法: {}", joinPoint.getSignature());

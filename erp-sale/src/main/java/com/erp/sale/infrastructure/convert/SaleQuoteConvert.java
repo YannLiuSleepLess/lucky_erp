@@ -33,7 +33,13 @@ public interface SaleQuoteConvert {
      */
     @Mappings({
             @Mapping(target = "items", ignore = true),
-            @Mapping(target = "quoteInfo", expression = "java(mapToSaleQuoteInfo(saleQuotePO))")
+            @Mapping(target = "quoteInfo.quoteNo", source = "quoteNo"),
+            @Mapping(target = "quoteInfo.quoteDate", source = "quoteDate"),
+            @Mapping(target = "quoteInfo.customerId", source = "customerId"),
+            @Mapping(target = "quoteInfo.customerName", source = "customerName"),
+            @Mapping(target = "quoteInfo.status", source = "status"),
+            @Mapping(target = "quoteInfo.validityPeriod", source = "validityPeriod"),
+            @Mapping(target = "quoteInfo.remark", source = "remark")
     })
     SaleQuote saleQuotePOToEntity(SaleQuotePO saleQuotePO);
 
@@ -44,10 +50,6 @@ public interface SaleQuoteConvert {
      * @param saleQuoteItemPOs 报价项PO列表
      * @return 销售报价实体
      */
-    @Mappings({
-            @Mapping(target = "items", source = "items"),
-            @Mapping(target = "quoteInfo", expression = "java(mapToSaleQuoteInfo(saleQuotePO))")
-    })
     default SaleQuote saleQuotePOToEntity(SaleQuotePO saleQuotePO, List<SaleQuoteItemPO> saleQuoteItemPOs) {
         SaleQuote saleQuote = saleQuotePOToEntity(saleQuotePO);
         if (saleQuoteItemPOs != null && !saleQuoteItemPOs.isEmpty()) {
@@ -66,35 +68,21 @@ public interface SaleQuoteConvert {
             @Mapping(target = "quoteNo", source = "quoteInfo.quoteNo"),
             @Mapping(target = "quoteDate", source = "quoteInfo.quoteDate"),
             @Mapping(target = "customerId", source = "quoteInfo.customerId"),
+            @Mapping(target = "customerName", source = "quoteInfo.customerName"),
+            @Mapping(target = "status", source = "quoteInfo.status"),
             @Mapping(target = "validityPeriod", source = "quoteInfo.validityPeriod"),
             @Mapping(target = "remark", source = "quoteInfo.remark")
     })
     SaleQuotePO saleQuoteToPO(SaleQuote saleQuote);
 
     /**
-     * 将报价项实体列表转换为PO列表
-     * <p>同时设置报价项的外键（销售报价单ID）</p>
+     * 将报价项实体转换为PO（不设置外键）
      *
-     * @param items 报价项实体列表
-     * @return 报价项PO列表
+     * @param saleQuoteItem 报价项实体
+     * @return 报价项PO
      */
-    @Mappings({
-            @Mapping(target = "saleQuoteId", source = "saleQuote.id")
-    })
-    List<SaleQuoteItemPO> saleQuoteItemsToPOs(List<SaleQuoteItem> items);
+    SaleQuoteItemPO saleQuoteItemToPO(SaleQuoteItem saleQuoteItem);
 
-    /**
-     * 将销售报价实体中的报价项转换为PO列表
-     *
-     * @param saleQuote 销售报价实体
-     * @return 报价项PO列表
-     */
-    default List<SaleQuoteItemPO> saleQuoteItemsToPOs(SaleQuote saleQuote) {
-        if (saleQuote == null || saleQuote.getItems() == null) {
-            return null;
-        }
-        return saleQuoteItemsToPOs(saleQuote.getItems());
-    }
 
     /**
      * 将报价项PO转换为实体对象
@@ -113,14 +101,6 @@ public interface SaleQuoteConvert {
     List<SaleQuoteItem> saleQuoteItemPOsToEntities(List<SaleQuoteItemPO> saleQuoteItemPOs);
 
     /**
-     * 将报价项实体转换为PO
-     *
-     * @param saleQuoteItem 报价项实体
-     * @return 报价项PO
-     */
-    SaleQuoteItemPO saleQuoteItemToPO(SaleQuoteItem saleQuoteItem);
-
-    /**
      * 将PO映射为SaleQuoteInfo值对象
      *
      * @param saleQuotePO 销售报价PO
@@ -134,6 +114,8 @@ public interface SaleQuoteConvert {
                 saleQuotePO.getQuoteNo(),
                 saleQuotePO.getQuoteDate(),
                 saleQuotePO.getCustomerId(),
+                saleQuotePO.getCustomerName(),
+                saleQuotePO.getStatus(),
                 saleQuotePO.getValidityPeriod(),
                 saleQuotePO.getRemark()
         );

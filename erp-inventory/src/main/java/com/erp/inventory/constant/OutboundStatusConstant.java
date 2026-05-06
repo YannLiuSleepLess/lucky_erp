@@ -5,26 +5,19 @@ package com.erp.inventory.constant;
  */
 public final class OutboundStatusConstant {
 
-    private OutboundStatusConstant() {
-    }
-
     /**
      * 状态：待出库
      */
     public static final int STATUS_PENDING = 1;
-
-    /**
-     * 状态：部分出库
-     */
-    public static final int STATUS_PARTIAL = 2;
-
     /**
      * 状态：已完成
      */
-    public static final int STATUS_COMPLETED = 3;
-
+    public static final int STATUS_COMPLETED = 2;
     /**
      * 状态：已取消
      */
-    public static final int STATUS_CANCELLED = 4;
+    public static final int STATUS_CANCELLED = 3;
+
+    private OutboundStatusConstant() {
+    }
 }

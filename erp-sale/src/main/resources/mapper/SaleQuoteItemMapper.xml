@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.sale.infrastructure.mapper.SaleQuoteItemMapper">
+
+    <!-- 根据销售报价单ID查询报价项列表 -->
+    <select id="selectBySaleQuoteId" resultType="com.erp.sale.infrastructure.po.SaleQuoteItemPO">
+        SELECT id,
+               sale_quote_id,
+               material_id,
+               quantity,
+               quote_unit_price,
+               subtotal,
+               tenant_id,
+               create_time,
+               update_time,
+               created_by,
+               updated_by,
+               deleted
+        FROM sale_quote_item
+        WHERE sale_quote_id = #{saleQuoteId}
+          AND deleted = 0
+        ORDER BY id ASC
+    </select>
+
+</mapper>

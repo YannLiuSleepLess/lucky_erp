@@ -1,10 +1,10 @@
 package com.erp.basic.interfaces.controller;
 
-import com.erp.basic.application.dto.CustomerItemDTO;
-import com.erp.basic.application.dto.CustomerReqDTO;
-import com.erp.basic.application.dto.CustomerRespDTO;
-import com.erp.basic.application.dto.req.CustomerPageQueryReqDTO;
 import com.erp.basic.application.service.CustomerAppService;
+import com.erp.basic.domain.dto.CustomerItemDTO;
+import com.erp.basic.domain.dto.CustomerReqDTO;
+import com.erp.basic.domain.dto.CustomerRespDTO;
+import com.erp.basic.domain.dto.req.CustomerPageQueryReqDTO;
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
 import io.swagger.v3.oas.annotations.Operation;

@@ -61,20 +61,6 @@ public class PurchaseOrderAuditedEvent extends BaseDomainEvent {
      */
     private List<OrderItem> items;
 
-    /**
-     * 订单明细项
-     */
-    @Getter
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class OrderItem {
-        private Long materialId;
-        private BigDecimal quantity;
-        private BigDecimal unitPrice;
-        private BigDecimal subtotal;
-        private String batchNo; // 批次号
-    }
-
     public PurchaseOrderAuditedEvent(Long tenantId, Long purchaseOrderId, String purchaseOrderNo,
                                      Long supplierId, String supplierName, BigDecimal totalAmount,
                                      Long warehouseId, String warehouseName, List<OrderItem> items) {
@@ -87,5 +73,19 @@ public class PurchaseOrderAuditedEvent extends BaseDomainEvent {
         this.warehouseId = warehouseId;
         this.warehouseName = warehouseName;
         this.items = items;
+    }
+
+    /**
+     * 订单明细项
+     */
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class OrderItem {
+        private Long materialId;
+        private BigDecimal quantity;
+        private BigDecimal unitPrice;
+        private BigDecimal subtotal;
+        private String batchNo; // 批次号
     }
 }

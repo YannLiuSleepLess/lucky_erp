@@ -41,6 +41,15 @@ public class InboundConfirmedEvent extends BaseDomainEvent {
      */
     private List<InboundItem> items;
 
+    public InboundConfirmedEvent(Long tenantId, Long inboundOrderId, Long purchaseOrderId,
+                                 Long warehouseId, List<InboundItem> items) {
+        super(tenantId, "erp-inventory");
+        this.inboundOrderId = inboundOrderId;
+        this.purchaseOrderId = purchaseOrderId;
+        this.warehouseId = warehouseId;
+        this.items = items;
+    }
+
     /**
      * 入库明细项
      */
@@ -52,14 +61,5 @@ public class InboundConfirmedEvent extends BaseDomainEvent {
         private BigDecimal inboundQuantity;
         private BigDecimal actualUnitPrice;
         private BigDecimal subtotal;
-    }
-
-    public InboundConfirmedEvent(Long tenantId, Long inboundOrderId, Long purchaseOrderId,
-                                 Long warehouseId, List<InboundItem> items) {
-        super(tenantId, "erp-inventory");
-        this.inboundOrderId = inboundOrderId;
-        this.purchaseOrderId = purchaseOrderId;
-        this.warehouseId = warehouseId;
-        this.items = items;
     }
 }

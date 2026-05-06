@@ -1,8 +1,8 @@
 package com.erp.auth.interfaces.controller;
 
-import com.erp.auth.application.dto.RoleDTO;
-import com.erp.auth.application.dto.req.RolePageQueryReqDTO;
 import com.erp.auth.application.service.RoleAppService;
+import com.erp.auth.domain.dto.RoleDTO;
+import com.erp.auth.domain.dto.req.RolePageQueryReqDTO;
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
 import io.swagger.v3.oas.annotations.Operation;
@@ -101,18 +101,6 @@ public class RoleController {
     }
 
     /**
-     * 根据租户ID查询角色列表
-     *
-     * @param tenantId 租户ID
-     * @return 角色列表
-     */
-    @Operation(summary = "查询租户下的角色", description = "根据租户ID查询该租户下的所有角色列表")
-    @GetMapping("/tenant/{tenantId}")
-    public R<List<RoleDTO>> findByTenantId(@Parameter(description = "租户ID", required = true) @PathVariable Long tenantId) {
-        return R.ok(roleAppService.findByTenantId(tenantId));
-    }
-
-    /**
      * 为角色分配菜单权限
      *
      * @param roleId  角色ID
@@ -155,5 +143,19 @@ public class RoleController {
     @PostMapping("/page")
     public R<PageResult<RoleDTO>> pageQuery(@Valid @RequestBody RolePageQueryReqDTO queryReqDTO) {
         return R.ok(roleAppService.pageQuery(queryReqDTO));
+    }
+
+    /**
+     * 根据关键词模糊查询角色
+     * 关键词为空时返回最新20条角色，传关键词时在角色名称和角色编码中模糊匹配（最多20条）
+     *
+     * @param keyword 搜索关键词
+     * @return 角色列表
+     */
+    @Operation(summary = "关键词搜索角色", description = "关键词为空时返回最新20条角色，传关键词时在角色名称和角色编码中模糊匹配（最多20条）")
+    @GetMapping("/search")
+    public R<List<RoleDTO>> searchByKeyword(@Parameter(description = "搜索关键词") @RequestParam(value = "keyword", required = false) String keyword) {
+        List<RoleDTO> list = roleAppService.findByKeyword(keyword);
+        return R.ok(list);
     }
 }

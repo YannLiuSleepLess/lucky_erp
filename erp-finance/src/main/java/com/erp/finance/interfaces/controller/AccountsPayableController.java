@@ -3,13 +3,14 @@ package com.erp.finance.interfaces.controller;
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
 import com.erp.finance.application.assembler.AccountsPayableAssembler;
-import com.erp.finance.application.dto.AccountsPayableDTO;
-import com.erp.finance.application.dto.PaymentRecordDTO;
-import com.erp.finance.application.dto.req.AccountsPayablePageQueryReqDTO;
-import com.erp.finance.application.dto.req.PaymentRecordPageQueryReqDTO;
-import com.erp.finance.application.dto.resp.AccountsPayableItemDTO;
-import com.erp.finance.application.dto.resp.PaymentRecordItemDTO;
 import com.erp.finance.application.service.AccountsPayableAppService;
+import com.erp.finance.domain.dto.AccountsPayableDTO;
+import com.erp.finance.domain.dto.PaymentRecordDTO;
+import com.erp.finance.domain.dto.req.AccountsPayablePageQueryReqDTO;
+import com.erp.finance.domain.dto.req.PaymentRecordPageQueryReqDTO;
+import com.erp.finance.domain.dto.resp.AccountsPayableItemDTO;
+import com.erp.finance.domain.dto.resp.AccountsPayableStatisticsDTO;
+import com.erp.finance.domain.dto.resp.PaymentRecordItemDTO;
 import com.erp.finance.domain.entity.AccountsPayable;
 import com.erp.finance.domain.entity.PaymentRecord;
 import io.swagger.v3.oas.annotations.Operation;
@@ -159,5 +160,19 @@ public class AccountsPayableController {
     @PostMapping("/payment-record/page")
     public R<PageResult<PaymentRecordItemDTO>> pageQueryPaymentRecords(@Valid @RequestBody PaymentRecordPageQueryReqDTO queryReqDTO) {
         return R.ok(accountsPayableAppService.pageQueryPaymentRecords(queryReqDTO));
+    }
+
+    /**
+     * 获取应付账款统计数据
+     * <p>
+     * 统计应付总额、本月新增应付总额、已付总额、本月付款总额、未付总额、未付占比、逾期总额
+     * </p>
+     *
+     * @return 应付账款统计数据
+     */
+    @Operation(summary = "获取应付账款统计数据", description = "统计应付总额、本月新增、已付总额、本月付款、未付总额、未付占比、逾期总额共7个字段")
+    @GetMapping("/statistics")
+    public R<AccountsPayableStatisticsDTO> getStatistics() {
+        return R.ok(accountsPayableAppService.getStatistics());
     }
 }

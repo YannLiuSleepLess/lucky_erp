@@ -1,17 +1,24 @@
 package com.erp.auth.application.assembler;
 
-import com.erp.auth.application.dto.TenantDTO;
+import com.erp.auth.domain.dto.TenantDTO;
 import com.erp.auth.domain.entity.Tenant;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Mappings;
 import org.mapstruct.factory.Mappers;
 
 @Mapper(componentModel = "spring")
 public interface TenantConvert {
     TenantConvert INSTANCE = Mappers.getMapper(TenantConvert.class);
 
-    @Mapping(target = "tenantInfo", expression = "java(new TenantInfo(dto.getTenantCustomId(), dto.getTenantName(), dto.getTenantCode(), dto.getContact(), dto.getContactPhone()))")
-    @Mapping(target = "status", source = "status")
+    @Mappings({
+            @Mapping(source = "tenantCustomId", target = "tenantInfo.tenantCustomId"),
+            @Mapping(source = "tenantName", target = "tenantInfo.tenantName"),
+            @Mapping(source = "tenantCode", target = "tenantInfo.tenantCode"),
+            @Mapping(source = "contact", target = "tenantInfo.contact"),
+            @Mapping(source = "contactPhone", target = "tenantInfo.contactPhone"),
+            @Mapping(target = "status", source = "status")
+    })
     Tenant tenantDTOToEntity(TenantDTO dto);
 
     @Mapping(target = "tenantCustomId", source = "tenantInfo.tenantCustomId")

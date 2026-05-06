@@ -1,6 +1,6 @@
 package com.erp.inventory.application.assembler;
 
-import com.erp.inventory.application.dto.resp.InventoryItemDTO;
+import com.erp.inventory.domain.dto.resp.InventoryItemDTO;
 import com.erp.inventory.domain.entity.Inventory;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -33,7 +33,11 @@ public interface InventoryPageConvert {
      * @return 库存分页响应项DTO
      */
     @Mapping(target = "materialId", source = "inventoryInfo.materialId")
+    @Mapping(target = "materialCode", source = "inventoryInfo.materialCode")
+    @Mapping(target = "materialName", source = "inventoryInfo.materialName")
     @Mapping(target = "warehouseId", source = "inventoryInfo.warehouseId")
+    @Mapping(target = "warehouseCode", source = "inventoryInfo.warehouseCode")
+    @Mapping(target = "warehouseName", source = "inventoryInfo.warehouseName")
     @Mapping(target = "currentQuantity", source = "inventoryInfo.currentQuantity")
     @Mapping(target = "safetyStock", source = "inventoryInfo.safetyStock")
     @Mapping(target = "stockStatus", source = "inventoryInfo.inventoryStatus")

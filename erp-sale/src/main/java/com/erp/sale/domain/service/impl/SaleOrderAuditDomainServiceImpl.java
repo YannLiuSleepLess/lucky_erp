@@ -1,8 +1,11 @@
 package com.erp.sale.domain.service.impl;
 
+import com.erp.common.exception.BusinessException;
 import com.erp.sale.constant.SaleOrderStatusConstant;
 import com.erp.sale.domain.entity.SaleOrder;
+import com.erp.sale.domain.entity.valueobject.SaleOrderInfo;
 import com.erp.sale.domain.service.SaleOrderAuditDomainService;
+import com.erp.sale.exception.SaleErrorCodeEnum;
 import org.springframework.stereotype.Service;
 
 /**
@@ -13,16 +16,34 @@ import org.springframework.stereotype.Service;
 @Service
 public class SaleOrderAuditDomainServiceImpl implements SaleOrderAuditDomainService {
     @Override
-    public void auditOrder(SaleOrder saleOrder, boolean approved) {
+    public void approveOrder(SaleOrder saleOrder) {
         validateOrderStatus(saleOrder);
         // 由于SaleOrderInfo是不可变值对象，需要创建新的值对象
         var oldInfo = saleOrder.getOrderInfo();
-        var newInfo = new com.erp.sale.domain.entity.valueobject.SaleOrderInfo(
+        var newInfo = new SaleOrderInfo(
                 oldInfo.getOrderNo(),
                 oldInfo.getSaleDate(),
                 oldInfo.getCustomerId(),
+                oldInfo.getCustomerName(),
                 oldInfo.getTotalAmount(),
-                approved ? SaleOrderStatusConstant.STATUS_AUDITED : SaleOrderStatusConstant.STATUS_CANCELLED,
+                SaleOrderStatusConstant.STATUS_AUDITED,
+                oldInfo.getRemark()
+        );
+        saleOrder.setOrderInfo(newInfo);
+    }
+
+    @Override
+    public void rejectOrder(SaleOrder saleOrder) {
+        validateOrderStatus(saleOrder);
+        // 由于SaleOrderInfo是不可变值对象，需要创建新的值对象
+        var oldInfo = saleOrder.getOrderInfo();
+        var newInfo = new SaleOrderInfo(
+                oldInfo.getOrderNo(),
+                oldInfo.getSaleDate(),
+                oldInfo.getCustomerId(),
+                oldInfo.getCustomerName(),
+                oldInfo.getTotalAmount(),
+                SaleOrderStatusConstant.STATUS_CANCELLED,
                 oldInfo.getRemark()
         );
         saleOrder.setOrderInfo(newInfo);
@@ -31,7 +52,7 @@ public class SaleOrderAuditDomainServiceImpl implements SaleOrderAuditDomainServ
     @Override
     public void validateOrderStatus(SaleOrder saleOrder) {
         if (saleOrder.getOrderInfo().getStatus() != SaleOrderStatusConstant.STATUS_PENDING) { // 待审核
-            throw new IllegalArgumentException("订单状态不是待审核，无法进行审核操作");
+            throw new BusinessException(SaleErrorCodeEnum.SALE_ORDER_STATUS_NOT_PENDING);
         }
     }
 }

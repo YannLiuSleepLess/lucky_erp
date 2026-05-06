@@ -66,13 +66,4 @@ public class MenuDBRepository implements MenuRepository {
         List<MenuPO> pos = menuMapper.selectList(wrapper);
         return pos.stream().map(MenuPoConvert.INSTANCE::menuPOToEntity).collect(Collectors.toList());
     }
-
-    @Override
-    public List<Menu> findByTenantId(Long tenantId) {
-        QueryWrapper<MenuPO> wrapper = new QueryWrapper<>();
-        wrapper.eq("tenant_id", tenantId);
-        wrapper.orderByAsc("sort");
-        List<MenuPO> pos = menuMapper.selectList(wrapper);
-        return pos.stream().map(MenuPoConvert.INSTANCE::menuPOToEntity).collect(Collectors.toList());
-    }
 }

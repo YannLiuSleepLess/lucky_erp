@@ -1,15 +1,13 @@
 package com.erp.common.utils;
 
+import com.erp.common.redis.RedisService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.RedisConnectionFailureException;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 业务单号生成器（基于Redis实现）
@@ -23,18 +21,17 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class BusinessNoGenerator {
 
-    private final StringRedisTemplate redisTemplate;
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd");
-
     /**
      * Redis key前缀
      */
     private static final String REDIS_KEY_PREFIX = "biz:no:";
-
     /**
      * 序列号过期时间（天），保留2天防止跨天边界问题
      */
     private static final long SEQUENCE_EXPIRE_DAYS = 2;
+
+    private final RedisService redisService;
 
     /**
      * 生成采购申请单号
@@ -125,6 +122,72 @@ public class BusinessNoGenerator {
     }
 
     /**
+     * 生成收款单号
+     * 格式：CR + yyyyMMdd + 4位序列号
+     * 示例：CR202605010001
+     *
+     * @return 收款单号
+     */
+    public String generateCollectionNo() {
+        return generateBusinessNoWithRedis("CR");
+    }
+
+    /**
+     * 生成付款单号
+     * 格式：PAY + yyyyMMdd + 4位序列号
+     * 示例：PAY202605020001
+     *
+     * @return 付款单号
+     */
+    public String generatePaymentNo() {
+        return generateBusinessNoWithRedis("PAY");
+    }
+
+    /**
+     * 生成应付账款单号
+     * 格式：AP + yyyyMMdd + 4位序列号
+     * 示例：AP202605020001
+     *
+     * @return 应付账款单号
+     */
+    public String generateAccountsPayableNo() {
+        return generateBusinessNoWithRedis("AP");
+    }
+
+    /**
+     * 生成应收账款单号
+     * 格式：AR + yyyyMMdd + 4位序列号
+     * 示例：AR202605020001
+     *
+     * @return 应收账款单号
+     */
+    public String generateAccountsReceivableNo() {
+        return generateBusinessNoWithRedis("AR");
+    }
+
+    /**
+     * 生成调拨单号
+     * 格式：TO + yyyyMMdd + 4位序列号
+     * 示例：TO202605020001
+     *
+     * @return 调拨单号
+     */
+    public String generateTransferOrderNo() {
+        return generateBusinessNoWithRedis("TO");
+    }
+
+    /**
+     * 生成盘点单号
+     * 格式：IC + yyyyMMdd + 4位序列号
+     * 示例：IC202605020001
+     *
+     * @return 盘点单号
+     */
+    public String generateInventoryCheckNo() {
+        return generateBusinessNoWithRedis("IC");
+    }
+
+    /**
      * 基于Redis生成业务单号（线程安全，支持多实例）
      * 格式：前缀 + yyyyMMdd + 4位序列号（不足补0）
      * <p>使用Redis原子自增操作保证分布式环境下的唯一性</p>
@@ -138,7 +201,7 @@ public class BusinessNoGenerator {
 
         try {
             // Redis原子自增
-            Long sequence = redisTemplate.opsForValue().increment(key);
+            Long sequence = redisService.increment(key);
 
             if (sequence == null) {
                 log.error("Redis生成单号失败，sequence为null，key: {}", key);
@@ -147,7 +210,7 @@ public class BusinessNoGenerator {
 
             // 首次创建时设置过期时间（2天，防止跨天边界问题）
             if (sequence == 1) {
-                redisTemplate.expire(key, SEQUENCE_EXPIRE_DAYS, TimeUnit.DAYS);
+                redisService.expire(key, SEQUENCE_EXPIRE_DAYS * 24 * 3600); // 转换为秒
                 log.debug("初始化单号序列，key: {}, 过期时间: {}天", key, SEQUENCE_EXPIRE_DAYS);
             }
 
@@ -156,10 +219,12 @@ public class BusinessNoGenerator {
             log.debug("生成业务单号: {}", businessNo);
             return businessNo;
 
-        } catch (RedisConnectionFailureException | IllegalStateException e) {
+        } catch (Exception e) {
             log.error("Redis生成单号异常，降级使用UUID方案，prefix: {}", prefix, e);
             // 降级方案：使用前缀 + 时间戳 + UUID后8位
-            return generateBusinessNoWithUUID(prefix);
+            String fallbackNo = generateBusinessNoWithUUID(prefix);
+            log.warn("⚠️ 使用降级单号方案，请检查Redis服务状态！降级单号: {}", fallbackNo);
+            return fallbackNo;
         }
     }
 

@@ -56,17 +56,27 @@ function _M.rewrite(conf, ctx)
     -- 缓存未命中，调用 auth-center 服务查询
     core.log.info("缓存未命中，查询认证服务 - customId: ", tenant_custom_id)
     
-    tenant_id = query_tenant_id_from_auth_service(conf, tenant_custom_id)
+    tenant_id, error_type = query_tenant_id_from_auth_service(conf, tenant_custom_id)
     
     if not tenant_id then
-        core.log.error("租户不存在或查询失败 - customId: ", tenant_custom_id)
-        core.response.exit(403, json.encode({
-            code = 403,
-            message = "租户不存在或已被禁用"
-        }))
+        if error_type == "SERVICE_UNAVAILABLE" then
+            -- 认证服务不可用，直接返回 503
+            core.log.error("认证服务不可用 - customId: ", tenant_custom_id)
+            core.response.exit(503, json.encode({
+                code = 503,
+                message = "认证服务暂时不可用，请稍后重试"
+            }))
+        else
+            -- 租户确实不存在
+            core.log.error("租户不存在或查询失败 - customId: ", tenant_custom_id)
+            core.response.exit(403, json.encode({
+                code = 403,
+                message = "租户不存在或已被禁用"
+            }))
+        end
         return
     end
-    
+
     -- 存入 Redis 缓存
     cache_tenant_id(conf, tenant_custom_id, tenant_id)
     
@@ -153,36 +163,37 @@ query_tenant_id_from_auth_service = function(conf, tenant_custom_id)
     })
     
     if not res then
-        core.log.error("调用认证服务失败: ", err)
-        return nil
+        core.log.error("调用认证服务失败（服务可能不可用）: ", err, ", customId: ", tenant_custom_id)
+        -- 返回特殊标记，表示服务不可用而非租户不存在
+        return nil, "SERVICE_UNAVAILABLE"
     end
     
     if res.status ~= 200 then
-        core.log.error("认证服务返回错误状态码: ", res.status)
-        return nil
+        core.log.error("认证服务返回错误状态码: ", res.status, ", customId: ", tenant_custom_id)
+        return nil, "SERVICE_UNAVAILABLE"
     end
     
     -- 解析响应
     local body, parse_err = json.decode(res.body)
     if parse_err or not body then
         core.log.error("解析响应失败: ", parse_err)
-        return nil
+        return nil, "SERVICE_UNAVAILABLE"
     end
     
     -- 检查响应格式
     if body.code ~= 200 or not body.data then
         core.log.warn("租户不存在 - customId: ", tenant_custom_id)
-        return nil
+        return nil, "TENANT_NOT_FOUND"
     end
     
     -- 提取 tenant_id
     local tenant_id = body.data.id
     if not tenant_id then
         core.log.error("响应中缺少 id 字段")
-        return nil
+        return nil, "SERVICE_UNAVAILABLE"
     end
     
-    return tonumber(tenant_id)
+    return tonumber(tenant_id), nil
 end
 
 return _M

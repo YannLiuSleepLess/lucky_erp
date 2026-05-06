@@ -2,11 +2,11 @@ package com.erp.purchase.interfaces.controller;
 
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
-import com.erp.purchase.application.dto.StockInItemDTO;
-import com.erp.purchase.application.dto.StockInReqDTO;
-import com.erp.purchase.application.dto.StockInRespDTO;
-import com.erp.purchase.application.dto.req.StockInPageQueryReqDTO;
 import com.erp.purchase.application.service.StockInAppService;
+import com.erp.purchase.domain.dto.StockInItemDTO;
+import com.erp.purchase.domain.dto.StockInReqDTO;
+import com.erp.purchase.domain.dto.StockInRespDTO;
+import com.erp.purchase.domain.dto.req.StockInPageQueryReqDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -135,10 +135,10 @@ public class StockInController {
      * @param status 状态
      * @return 采购入库单响应DTO列表
      */
-    @Operation(summary = "根据状态查询入库单", description = "根据入库单状态（0-待确认，1-已确认，2-已完成，3-已取消）查询入库单列表")
+    @Operation(summary = "根据状态查询入库单", description = "根据入库单状态（1-待入库，2-已完成，3-已取消）查询入库单列表")
     @GetMapping("/status/{status}")
     public R<List<StockInRespDTO>> getByStatus(
-            @Parameter(description = "入库单状态：0-待确认，1-已确认，2-已完成，3-已取消", required = true) @PathVariable Integer status) {
+            @Parameter(description = "入库单状态：1-待入库，2-已完成，3-已取消", required = true) @PathVariable Integer status) {
         List<StockInRespDTO> list = stockInAppService.getStockInsByStatus(status);
         return R.ok(list);
     }
@@ -155,19 +155,6 @@ public class StockInController {
             @Parameter(description = "仓库ID", required = true) @PathVariable Long warehouseId) {
         List<StockInRespDTO> list = stockInAppService.getStockInsByWarehouseId(warehouseId);
         return R.ok(list);
-    }
-
-    /**
-     * 确认采购入库单
-     *
-     * @param id 采购入库单ID
-     * @return 操作结果
-     */
-    @Operation(summary = "确认采购入库单", description = "确认入库单信息，更新库存数量")
-    @PutMapping("/{id}/confirm")
-    public R<Void> confirm(@Parameter(description = "采购入库单ID", required = true) @PathVariable Long id) {
-        stockInAppService.confirmStockIn(id);
-        return R.ok();
     }
 
     /**

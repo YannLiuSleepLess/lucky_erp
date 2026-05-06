@@ -1,8 +1,8 @@
 package com.erp.finance.application.assembler;
 
-import com.erp.finance.application.dto.BalanceSheetDTO;
-import com.erp.finance.application.dto.CashFlowStatementDTO;
-import com.erp.finance.application.dto.ProfitStatementDTO;
+import com.erp.finance.domain.dto.BalanceSheetDTO;
+import com.erp.finance.domain.dto.CashFlowStatementDTO;
+import com.erp.finance.domain.dto.ProfitStatementDTO;
 import com.erp.finance.domain.entity.valueObject.BalanceSheet;
 import com.erp.finance.domain.entity.valueObject.CashFlowStatement;
 import com.erp.finance.domain.entity.valueObject.ProfitStatement;

@@ -1,8 +1,10 @@
 package com.erp.purchase.domain.service.impl;
 
+import com.erp.common.exception.BusinessException;
 import com.erp.common.utils.BusinessNoGenerator;
 import com.erp.purchase.constant.PurchaseApplyStatusConstant;
 import com.erp.purchase.constant.PurchaseOrderStatusConstant;
+import com.erp.purchase.domain.dto.DefaultSupplierInfoDTO;
 import com.erp.purchase.domain.entity.PurchaseApply;
 import com.erp.purchase.domain.entity.PurchaseApplyItem;
 import com.erp.purchase.domain.entity.PurchaseOrder;
@@ -11,8 +13,8 @@ import com.erp.purchase.domain.entity.valueobject.OrderInfo;
 import com.erp.purchase.domain.entity.valueobject.OrderItemInfo;
 import com.erp.purchase.domain.repository.PurchaseApplyRepository;
 import com.erp.purchase.domain.repository.PurchaseOrderRepository;
-import com.erp.purchase.domain.service.MaterialSupplierDomainService;
 import com.erp.purchase.domain.service.PurchaseApplyToOrderService;
+import com.erp.purchase.exception.PurchaseErrorCodeEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -32,35 +34,45 @@ public class PurchaseApplyToOrderServiceImpl implements PurchaseApplyToOrderServ
 
     private final PurchaseApplyRepository purchaseApplyRepository;
     private final PurchaseOrderRepository purchaseOrderRepository;
-    private final MaterialSupplierDomainService materialSupplierDomainService;
     private final BusinessNoGenerator businessNoGenerator;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public List<PurchaseOrder> convertToOrders(Long purchaseApplyId) {
+    public List<PurchaseOrder> convertToOrders(Long purchaseApplyId, Map<Long, DefaultSupplierInfoDTO> materialSupplierMap) {
         // 1. 查询申请单
         PurchaseApply purchaseApply = purchaseApplyRepository.findById(purchaseApplyId);
         if (purchaseApply == null) {
-            throw new IllegalArgumentException("采购申请不存在");
+            throw new BusinessException(PurchaseErrorCodeEnum.PURCHASE_APPLY_NOT_FOUND);
         }
         if (!canConvert(purchaseApplyId)) {
             throw new IllegalStateException("采购申请状态不允许转订单");
         }
 
-        // 2. 按物料的默认供应商分组
+        // 2. 按物料的默认供应商分组（使用传入的materialSupplierMap）
         Map<Long, List<PurchaseApplyItem>> itemsBySupplier = new HashMap<>();
+        List<String> missingSupplierMaterials = new ArrayList<>();
 
         for (PurchaseApplyItem item : purchaseApply.getItems()) {
             Long materialId = item.getApplyItemInfo().getMaterialId();
 
-            // 通过领域服务获取默认供应商ID
-            Long supplierId = materialSupplierDomainService.getDefaultSupplierId(materialId);
-            if (supplierId == null) {
+            // ✅ 直接使用传入的供应信息，不再查询
+            DefaultSupplierInfoDTO supplierInfo = materialSupplierMap != null ? materialSupplierMap.get(materialId) : null;
+            if (supplierInfo == null || supplierInfo.getSupplierId() == null) {
                 log.warn("物料{}没有配置默认供应商", materialId);
+                missingSupplierMaterials.add("物料ID: " + materialId);
                 continue;
             }
 
+            Long supplierId = supplierInfo.getSupplierId();
             itemsBySupplier.computeIfAbsent(supplierId, k -> new ArrayList<>()).add(item);
+        }
+
+        // 如果有物料缺少默认供应商，抛出异常阻止转换
+        if (!missingSupplierMaterials.isEmpty()) {
+            String errorMsg = String.format("以下物料未配置默认供应商，无法生成采购订单：%s",
+                    String.join(", ", missingSupplierMaterials));
+            log.error(errorMsg);
+            throw new IllegalStateException(errorMsg);
         }
 
         if (itemsBySupplier.isEmpty()) {
@@ -79,8 +91,16 @@ public class PurchaseApplyToOrderServiceImpl implements PurchaseApplyToOrderServ
             String orderNo = businessNoGenerator.generatePurchaseOrderNo();
             BigDecimal totalAmount = BigDecimal.ZERO;
 
-            // 查询供应商名称（冗余字段）
-            String supplierName = materialSupplierDomainService.getSupplierName(supplierId);
+            // ✅ 从任意一个物料的供应信息中获取供应商名称（同一供应商的名称相同）
+            String supplierName = null;
+            for (PurchaseApplyItem item : items) {
+                Long materialId = item.getApplyItemInfo().getMaterialId();
+                DefaultSupplierInfoDTO info = materialSupplierMap.get(materialId);
+                if (info != null && info.getSupplierName() != null) {
+                    supplierName = info.getSupplierName();
+                    break;
+                }
+            }
 
             OrderInfo orderInfo = new OrderInfo(
                     orderNo,
@@ -100,8 +120,10 @@ public class PurchaseApplyToOrderServiceImpl implements PurchaseApplyToOrderServ
                 Long materialId = applyItem.getApplyItemInfo().getMaterialId();
                 BigDecimal quantity = applyItem.getApplyItemInfo().getApplyQuantity();
 
-                // 通过领域服务获取供应价格
-                BigDecimal unitPrice = materialSupplierDomainService.getSupplyPrice(materialId, supplierId);
+                // ✅ 从传入的供应信息中获取价格，无需再次查询
+                DefaultSupplierInfoDTO materialSupplierInfo = materialSupplierMap.get(materialId);
+                BigDecimal unitPrice = materialSupplierInfo != null ? materialSupplierInfo.getSupplyPrice() : null;
+
                 if (unitPrice == null) {
                     log.warn("物料{}与供应商{}没有配置供应价格", materialId, supplierId);
                     unitPrice = BigDecimal.ZERO;

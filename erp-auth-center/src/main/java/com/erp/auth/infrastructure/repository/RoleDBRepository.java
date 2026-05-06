@@ -1,10 +1,9 @@
 package com.erp.auth.infrastructure.repository;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.erp.auth.application.dto.req.RolePageQueryReqDTO;
+import com.erp.auth.domain.dto.req.RolePageQueryReqDTO;
 import com.erp.auth.domain.entity.Role;
 import com.erp.auth.domain.repository.RoleRepository;
 import com.erp.auth.infrastructure.convert.RolePoConvert;
@@ -69,14 +68,6 @@ public class RoleDBRepository implements RoleRepository {
     }
 
     @Override
-    public List<Role> findByTenantId(Long tenantId) {
-        QueryWrapper<RolePO> wrapper = new QueryWrapper<>();
-        wrapper.eq("tenant_id", tenantId);
-        List<RolePO> pos = roleMapper.selectList(wrapper);
-        return pos.stream().map(RolePoConvert.INSTANCE::rolePOToEntity).collect(Collectors.toList());
-    }
-
-    @Override
     public List<Long> findMenuIdsByRoleId(Long roleId) {
         return roleMapper.selectMenuIdsByRoleId(roleId);
     }
@@ -92,11 +83,6 @@ public class RoleDBRepository implements RoleRepository {
         // 角色名称模糊查询
         if (StringUtils.hasText(queryReqDTO.getRoleName())) {
             wrapper.like(RolePO::getRoleName, queryReqDTO.getRoleName());
-        }
-
-        // 角色编码（权限标识）模糊查询
-        if (StringUtils.hasText(queryReqDTO.getPermissionFlag())) {
-            wrapper.like(RolePO::getPermissionFlag, queryReqDTO.getPermissionFlag());
         }
 
         // 状态精确匹配
@@ -182,5 +168,28 @@ public class RoleDBRepository implements RoleRepository {
                 roleMenuMapper.insert(roleMenu);
             }
         }
+    }
+
+    @Override
+    public List<Role> findByKeyword(String keyword) {
+        LambdaQueryWrapper<RolePO> wrapper = new LambdaQueryWrapper<>();
+
+        // 如果有关键词，进行模糊查询（角色名称或角色编码）
+        if (StringUtils.hasText(keyword)) {
+            wrapper.and(w -> w.like(RolePO::getRoleName, keyword)
+                    .or()
+                    .like(RolePO::getRoleCode, keyword));
+        }
+
+        // 按创建时间倒序
+        wrapper.orderByDesc(RolePO::getCreateTime);
+
+        // 限制返回20条
+        wrapper.last("LIMIT 20");
+
+        List<RolePO> poList = roleMapper.selectList(wrapper);
+        return poList.stream()
+                .map(RolePoConvert.INSTANCE::rolePOToEntity)
+                .collect(Collectors.toList());
     }
 }

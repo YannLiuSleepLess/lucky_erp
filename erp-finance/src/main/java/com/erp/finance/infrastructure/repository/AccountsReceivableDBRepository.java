@@ -4,20 +4,24 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.erp.common.tenant.TenantContextHolder;
-import com.erp.finance.application.dto.req.AccountsReceivablePageQueryReqDTO;
+import com.erp.finance.domain.dto.req.AccountsReceivablePageQueryReqDTO;
 import com.erp.finance.domain.entity.AccountsReceivable;
 import com.erp.finance.domain.entity.CollectionRecord;
+import com.erp.finance.domain.entity.valueObject.AccountsReceivableStatistics;
 import com.erp.finance.domain.repository.AccountsReceivableRepository;
 import com.erp.finance.infrastructure.convert.AccountsReceivablePoConvert;
+import com.erp.finance.infrastructure.convert.AccountsReceivableStatisticsPoConvert;
 import com.erp.finance.infrastructure.convert.CollectionRecordPoConvert;
 import com.erp.finance.infrastructure.mapper.AccountsReceivableMapper;
 import com.erp.finance.infrastructure.mapper.CollectionRecordMapper;
 import com.erp.finance.infrastructure.po.AccountsReceivablePO;
+import com.erp.finance.infrastructure.po.AccountsReceivableStatisticsPO;
 import com.erp.finance.infrastructure.po.CollectionRecordPO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -86,7 +90,7 @@ public class AccountsReceivableDBRepository implements AccountsReceivableReposit
 
         AccountsReceivable accountsReceivable = AccountsReceivablePoConvert.INSTANCE.toEntity(po);
         List<CollectionRecordPO> recordPOs = collectionRecordMapper.selectList(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<CollectionRecordPO>()
+                new LambdaQueryWrapper<CollectionRecordPO>()
                         .eq(CollectionRecordPO::getAccountsReceivableId, id)
         );
 
@@ -103,7 +107,7 @@ public class AccountsReceivableDBRepository implements AccountsReceivableReposit
     @Override
     public AccountsReceivable findBySaleOrderId(Long saleOrderId, Long tenantId) {
         AccountsReceivablePO po = accountsReceivableMapper.selectOne(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AccountsReceivablePO>()
+                new LambdaQueryWrapper<AccountsReceivablePO>()
                         .eq(AccountsReceivablePO::getSaleOrderId, saleOrderId)
                         .eq(AccountsReceivablePO::getTenantId, tenantId)
         );
@@ -118,7 +122,7 @@ public class AccountsReceivableDBRepository implements AccountsReceivableReposit
     @Override
     public List<AccountsReceivable> findByCustomerId(Long customerId, Long tenantId) {
         List<AccountsReceivablePO> pos = accountsReceivableMapper.selectList(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AccountsReceivablePO>()
+                new LambdaQueryWrapper<AccountsReceivablePO>()
                         .eq(AccountsReceivablePO::getCustomerId, customerId)
                         .eq(AccountsReceivablePO::getTenantId, tenantId)
         );
@@ -131,7 +135,7 @@ public class AccountsReceivableDBRepository implements AccountsReceivableReposit
     @Override
     public List<AccountsReceivable> findByDueDate(Date dueDate, Long tenantId) {
         List<AccountsReceivablePO> pos = accountsReceivableMapper.selectList(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AccountsReceivablePO>()
+                new LambdaQueryWrapper<AccountsReceivablePO>()
                         .eq(AccountsReceivablePO::getDueDate, dueDate)
                         .eq(AccountsReceivablePO::getTenantId, tenantId)
         );
@@ -144,7 +148,7 @@ public class AccountsReceivableDBRepository implements AccountsReceivableReposit
     @Override
     public List<AccountsReceivable> findByTenantId(Long tenantId) {
         List<AccountsReceivablePO> pos = accountsReceivableMapper.selectList(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AccountsReceivablePO>()
+                new LambdaQueryWrapper<AccountsReceivablePO>()
                         .eq(AccountsReceivablePO::getTenantId, tenantId)
         );
 
@@ -196,6 +200,23 @@ public class AccountsReceivableDBRepository implements AccountsReceivableReposit
         accountsReceivablePage.setRecords(accountsReceivableList);
 
         return accountsReceivablePage;
+    }
+
+    @Override
+    public List<AccountsReceivable> findByIds(List<Long> ids, Long tenantId) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+
+        List<AccountsReceivablePO> pos = accountsReceivableMapper.selectList(
+                new LambdaQueryWrapper<AccountsReceivablePO>()
+                        .in(AccountsReceivablePO::getId, ids)
+                        .eq(AccountsReceivablePO::getTenantId, tenantId)
+        );
+
+        return pos.stream()
+                .map(AccountsReceivablePoConvert.INSTANCE::toEntity)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -252,4 +273,52 @@ public class AccountsReceivableDBRepository implements AccountsReceivableReposit
         }
     }
 
+    @Override
+    public BigDecimal sumReceivableAmount(Long tenantId) {
+        // 已废弃：使用 getStatistics 代替
+        throw new UnsupportedOperationException("请使用 getStatistics 方法");
+    }
+
+    @Override
+    public BigDecimal sumMonthlyNewReceivableAmount(Long tenantId, Date startDate, Date endDate) {
+        // 已废弃：使用 getStatistics 代替
+        throw new UnsupportedOperationException("请使用 getStatistics 方法");
+    }
+
+    @Override
+    public BigDecimal sumCollectedAmount(Long tenantId) {
+        // 已废弃：使用 getStatistics 代替
+        throw new UnsupportedOperationException("请使用 getStatistics 方法");
+    }
+
+    @Override
+    public BigDecimal sumUncollectedAmount(Long tenantId) {
+        // 已废弃：使用 getStatistics 代替
+        throw new UnsupportedOperationException("请使用 getStatistics 方法");
+    }
+
+    @Override
+    public BigDecimal sumOverdueAmount(Long tenantId, Date currentDate) {
+        // 已废弃：使用 getStatistics 代替
+        throw new UnsupportedOperationException("请使用 getStatistics 方法");
+    }
+
+    @Override
+    public AccountsReceivableStatistics getStatistics(Long tenantId, Date startDate, Date endDate, Date currentDate) {
+        // 1. 调用Mapper执行SQL聚合查询
+        AccountsReceivableStatisticsPO statisticsPO = accountsReceivableMapper.getStatistics(tenantId, startDate, endDate, currentDate);
+
+        // 2. 处理null情况，返回默认值对象
+        if (statisticsPO == null) {
+            statisticsPO = new AccountsReceivableStatisticsPO();
+            statisticsPO.setTotalReceivableAmount(BigDecimal.ZERO);
+            statisticsPO.setMonthlyNewReceivableAmount(BigDecimal.ZERO);
+            statisticsPO.setTotalCollectedAmount(BigDecimal.ZERO);
+            statisticsPO.setTotalUncollectedAmount(BigDecimal.ZERO);
+            statisticsPO.setOverdueAmount(BigDecimal.ZERO);
+        }
+
+        // 3. 使用MapStruct转换为领域层值对象
+        return AccountsReceivableStatisticsPoConvert.INSTANCE.toValueObject(statisticsPO);
+    }
 }

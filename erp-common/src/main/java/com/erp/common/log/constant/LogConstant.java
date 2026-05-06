@@ -5,19 +5,14 @@ package com.erp.common.log.constant;
  */
 public final class LogConstant {
 
-    private LogConstant() {
-    }
-
     /**
      * MDC中traceId的key
      */
     public static final String TRACE_ID = "traceId";
-
     /**
      * HTTP Header中traceId的key
      */
     public static final String HEADER_TRACE_ID = "X-Trace-Id";
-
     /**
      * 敏感字段列表
      */
@@ -28,14 +23,15 @@ public final class LogConstant {
             "creditCard", "cardNo", "idCard",
             "phone", "mobile", "email"
     };
-
     /**
      * 敏感内容替换符
      */
     public static final String SENSITIVE_MASK = "******";
-
     /**
      * 日志最大长度限制
      */
     public static final int LOG_MAX_LENGTH = 2000;
+
+    private LogConstant() {
+    }
 }

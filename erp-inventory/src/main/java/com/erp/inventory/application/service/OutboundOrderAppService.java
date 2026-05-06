@@ -2,14 +2,22 @@ package com.erp.inventory.application.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.erp.common.exception.BusinessException;
+import com.erp.common.mq.EventMessagePublisher;
+import com.erp.common.mq.RabbitMQConstants;
 import com.erp.common.result.PageResult;
+import com.erp.common.utils.BusinessNoGenerator;
 import com.erp.inventory.application.assembler.OutboundOrderConvert;
 import com.erp.inventory.application.assembler.OutboundOrderPageConvert;
-import com.erp.inventory.application.dto.OutboundOrderReqDTO;
-import com.erp.inventory.application.dto.OutboundOrderRespDTO;
-import com.erp.inventory.application.dto.req.OutboundOrderPageQueryReqDTO;
-import com.erp.inventory.application.dto.resp.OutboundOrderItemDTO;
+import com.erp.inventory.constant.OutboundStatusConstant;
+import com.erp.inventory.domain.dto.MaterialInfoDTO;
+import com.erp.inventory.domain.dto.OutboundOrderItemRespDTO;
+import com.erp.inventory.domain.dto.OutboundOrderReqDTO;
+import com.erp.inventory.domain.dto.OutboundOrderRespDTO;
+import com.erp.inventory.domain.dto.req.OutboundOrderPageQueryReqDTO;
+import com.erp.inventory.domain.dto.resp.OutboundOrderItemDTO;
 import com.erp.inventory.domain.entity.OutboundOrder;
+import com.erp.inventory.domain.event.OutboundConfirmedEvent;
+import com.erp.inventory.domain.repository.BasicDataRepository;
 import com.erp.inventory.domain.repository.OutboundOrderRepository;
 import com.erp.inventory.exception.InventoryErrorCodeEnum;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -28,32 +37,31 @@ import java.util.stream.Collectors;
 public class OutboundOrderAppService {
 
     private final OutboundOrderRepository outboundOrderRepository;
+    private final EventMessagePublisher eventMessagePublisher;
+    private final com.erp.inventory.domain.service.InventoryChangeService inventoryChangeService;
+    private final BusinessNoGenerator businessNoGenerator;
+    private final BasicDataRepository basicDataRepository;
 
     @Transactional(rollbackFor = Exception.class)
     public void createOutboundOrder(OutboundOrderReqDTO reqDTO) {
+        // 在 DTO 层面补充系统字段
+        reqDTO.setOutboundNo(businessNoGenerator.generateStockOutNo());
+        reqDTO.setStatus(OutboundStatusConstant.STATUS_PENDING);
+
+        // MapStruct 转换
         OutboundOrder outboundOrder = OutboundOrderConvert.INSTANCE.outboundOrderReqDTOToEntityConvert(reqDTO);
-        if (outboundOrder.getOutboundInfo() != null) {
-            outboundOrder.updateOutboundInfo(new com.erp.inventory.domain.entity.valueobject.OutboundInfo(
-                    outboundOrder.getOutboundInfo().getOutboundNo(),
-                    outboundOrder.getOutboundInfo().getOutboundDate(),
-                    outboundOrder.getOutboundInfo().getSaleOrderId(),
-                    outboundOrder.getOutboundInfo().getWarehouseId(),
-                    null, // totalAmount
-                    1,
-                    outboundOrder.getOutboundInfo().getRemark()
-            ));
-        }
+
         outboundOrderRepository.save(outboundOrder);
     }
 
     @Transactional(rollbackFor = Exception.class)
     public void updateOutboundOrder(OutboundOrderReqDTO reqDTO) {
         if (reqDTO.getId() == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_ID_REQUIRED.getCode(), InventoryErrorCodeEnum.OUTBOUND_ORDER_ID_REQUIRED.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_ID_REQUIRED);
         }
         OutboundOrder existingOrder = outboundOrderRepository.findById(reqDTO.getId());
         if (existingOrder == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND.getCode(), InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND);
         }
 
         OutboundOrder updatedOrder = OutboundOrderConvert.INSTANCE.outboundOrderReqDTOToEntityConvert(reqDTO);
@@ -68,7 +76,7 @@ public class OutboundOrderAppService {
     public void deleteOutboundOrder(Long id) {
         OutboundOrder outboundOrder = outboundOrderRepository.findById(id);
         if (outboundOrder == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND.getCode(), InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND);
         }
         outboundOrderRepository.deleteById(id);
     }
@@ -77,9 +85,65 @@ public class OutboundOrderAppService {
     public OutboundOrderRespDTO getOutboundOrderById(Long id) {
         OutboundOrder outboundOrder = outboundOrderRepository.findById(id);
         if (outboundOrder == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND.getCode(), InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND);
         }
-        return OutboundOrderConvert.INSTANCE.outboundOrderToDTO(outboundOrder);
+
+        OutboundOrderRespDTO respDTO = OutboundOrderConvert.INSTANCE.outboundOrderToDTO(outboundOrder);
+
+        // 通过Feign调用获取物料基础信息并回填到明细中
+        fillMaterialInfo(respDTO);
+
+        return respDTO;
+    }
+
+    /**
+     * 回填物料基础信息到出库单明细
+     * <p>只补充物料名称、规格、单位，不覆盖已有字段</p>
+     *
+     * @param respDTO 出库单响应DTO
+     */
+    private void fillMaterialInfo(OutboundOrderRespDTO respDTO) {
+        if (respDTO == null || respDTO.getItems() == null || respDTO.getItems().isEmpty()) {
+            return;
+        }
+
+        // 收集所有物料ID
+        List<Long> materialIds = respDTO.getItems().stream()
+                .map(OutboundOrderItemRespDTO::getMaterialId)
+                .filter(materialId -> materialId != null)
+                .distinct()
+                .collect(Collectors.toList());
+
+        if (materialIds.isEmpty()) {
+            return;
+        }
+
+        // 批量查询物料信息
+        Map<Long, MaterialInfoDTO> materialInfoMap = basicDataRepository.batchQueryMaterials(materialIds);
+
+        if (materialInfoMap == null || materialInfoMap.isEmpty()) {
+            return;
+        }
+
+        // 回填物料信息到每个明细项
+        for (OutboundOrderItemRespDTO item : respDTO.getItems()) {
+            if (item.getMaterialId() != null) {
+                MaterialInfoDTO materialInfo = materialInfoMap.get(item.getMaterialId());
+
+                if (materialInfo != null) {
+                    // 只补充物料名称、规格、单位，不覆盖已有字段
+                    if (item.getMaterialName() == null || item.getMaterialName().isEmpty()) {
+                        item.setMaterialName(materialInfo.getMaterialName());
+                    }
+                    if (item.getSpec() == null || item.getSpec().isEmpty()) {
+                        item.setSpec(materialInfo.getSpec());
+                    }
+                    if (item.getUnit() == null || item.getUnit().isEmpty()) {
+                        item.setUnit(materialInfo.getUnit());
+                    }
+                }
+            }
+        }
     }
 
     @Transactional(readOnly = true)
@@ -94,17 +158,42 @@ public class OutboundOrderAppService {
     public void confirmOutboundOrder(Long id) {
         OutboundOrder outboundOrder = outboundOrderRepository.findById(id);
         if (outboundOrder == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND.getCode(), InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND);
         }
+
+        // 1. 确认出库单（领域方法会自动设置出库时间和状态）
         outboundOrder.confirm();
         outboundOrderRepository.update(outboundOrder);
+
+        // 2. 减少库存数量（执行实际的库存扣减）
+        inventoryChangeService.handleOutbound(outboundOrder);
+
+        // 3. 发布出库单确认事件（使用Outbox模式），包含出库时间
+        List<OutboundConfirmedEvent.OutboundItem> items = outboundOrder.getItems().stream()
+                .map(item -> new OutboundConfirmedEvent.OutboundItem(
+                        item.getOutboundItemInfo().getMaterialId(),
+                        item.getOutboundItemInfo().getOutboundQuantity(),
+                        item.getOutboundItemInfo().getUnitPrice(),
+                        item.getOutboundItemInfo().getSubtotal()
+                ))
+                .collect(Collectors.toList());
+
+        OutboundConfirmedEvent event = new OutboundConfirmedEvent(
+                outboundOrder.getTenantId(),
+                outboundOrder.getId(),
+                outboundOrder.getOutboundInfo().getSaleOrderId(),
+                outboundOrder.getOutboundInfo().getWarehouseId(),
+                outboundOrder.getOutboundInfo().getOutboundDate(),  // 从实体中获取出库时间
+                items
+        );
+        eventMessagePublisher.publish(event, RabbitMQConstants.OUTBOUND_CONFIRMED_ROUTING_KEY);
     }
 
     @Transactional(rollbackFor = Exception.class)
     public void cancelOutboundOrder(Long id) {
         OutboundOrder outboundOrder = outboundOrderRepository.findById(id);
         if (outboundOrder == null) {
-            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND.getCode(), InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND.getMessage());
+            throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND);
         }
         outboundOrder.cancel();
         outboundOrderRepository.update(outboundOrder);

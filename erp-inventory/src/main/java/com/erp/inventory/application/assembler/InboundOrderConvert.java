@@ -1,21 +1,16 @@
 package com.erp.inventory.application.assembler;
 
-import com.erp.inventory.application.dto.InboundOrderItemReqDTO;
-import com.erp.inventory.application.dto.InboundOrderItemRespDTO;
-import com.erp.inventory.application.dto.InboundOrderReqDTO;
-import com.erp.inventory.application.dto.InboundOrderRespDTO;
+import com.erp.inventory.domain.dto.InboundOrderItemReqDTO;
+import com.erp.inventory.domain.dto.InboundOrderItemRespDTO;
+import com.erp.inventory.domain.dto.InboundOrderReqDTO;
+import com.erp.inventory.domain.dto.InboundOrderRespDTO;
 import com.erp.inventory.domain.entity.InboundOrder;
 import com.erp.inventory.domain.entity.InboundOrderItem;
-import com.erp.inventory.domain.entity.valueobject.InboundInfo;
-import com.erp.inventory.domain.entity.valueobject.InboundItemInfo;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
 import org.mapstruct.factory.Mappers;
-import org.springframework.util.CollectionUtils;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 @Mapper(componentModel = "spring")
@@ -23,9 +18,16 @@ public interface InboundOrderConvert {
     InboundOrderConvert INSTANCE = Mappers.getMapper(InboundOrderConvert.class);
 
     @Mappings({
-            @Mapping(target = "tenantId", source = "tenantId"),
-            @Mapping(target = "inboundInfo", expression = "java(buildInboundInfo(inboundOrderReqDTO))"),
-            @Mapping(target = "items", expression = "java(convertItemList(inboundOrderReqDTO.getItems()))")
+            @Mapping(source = "inboundNo", target = "inboundInfo.inboundNo"),
+            @Mapping(source = "inboundDate", target = "inboundInfo.inboundDate"),
+            @Mapping(source = "purchaseOrderId", target = "inboundInfo.purchaseOrderId"),
+            @Mapping(source = "purchaseOrderNo", target = "inboundInfo.purchaseOrderNo"),
+            @Mapping(source = "warehouseId", target = "inboundInfo.warehouseId"),
+            @Mapping(source = "warehouseName", target = "inboundInfo.warehouseName"),
+            @Mapping(source = "totalAmount", target = "inboundInfo.totalAmount"),
+            @Mapping(source = "status", target = "inboundInfo.status"),
+            @Mapping(source = "remark", target = "inboundInfo.remark"),
+            @Mapping(target = "items", source = "items")
     })
     InboundOrder inboundOrderReqDTOToEntityConvert(InboundOrderReqDTO inboundOrderReqDTO);
 
@@ -39,68 +41,26 @@ public interface InboundOrderConvert {
             @Mapping(target = "warehouseName", source = "inboundInfo.warehouseName"),
             @Mapping(target = "status", source = "inboundInfo.status"),
             @Mapping(target = "remark", source = "inboundInfo.remark"),
-            @Mapping(target = "items", expression = "java(convertItemRespList(inboundOrder.getItems()))")
+            @Mapping(target = "createTime", source = "createTime"),
+            @Mapping(target = "items", source = "items")
     })
     InboundOrderRespDTO inboundOrderToDTO(InboundOrder inboundOrder);
 
-    default InboundInfo buildInboundInfo(InboundOrderReqDTO dto) {
-        if (dto == null) {
-            return null;
-        }
-        return new InboundInfo(
-                dto.getInboundNo(),
-                dto.getInboundDate(),
-                dto.getPurchaseOrderId(),
-                dto.getPurchaseOrderNo(),
-                dto.getWarehouseId(),
-                dto.getWarehouseName(),
-                dto.getTotalAmount(),
-                dto.getStatus(),
-                dto.getRemark()
-        );
-    }
-
-    default List<InboundOrderItem> convertItemList(List<InboundOrderItemReqDTO> itemDTOs) {
-        if (CollectionUtils.isEmpty(itemDTOs)) {
-            return Collections.emptyList();
-        }
-        List<InboundOrderItem> items = new ArrayList<>();
-        for (InboundOrderItemReqDTO itemDTO : itemDTOs) {
-            items.add(inboundOrderItemReqDTOToEntity(itemDTO));
-        }
-        return items;
-    }
+    /**
+     * 转换入库明细实体列表为响应 DTO列表
+     * <p>MapStruct自动生成实现</p>
+     */
+    List<InboundOrderItemRespDTO> convertItemRespList(List<InboundOrderItem> items);
 
     @Mappings({
-            @Mapping(target = "inboundOrderId", source = "inboundOrderId"),
-            @Mapping(target = "inboundItemInfo", expression = "java(buildInboundItemInfo(itemDTO))")
+            @Mapping(target = "inboundItemInfo.materialId", source = "materialId"),
+            @Mapping(target = "inboundItemInfo.inboundQuantity", source = "inboundQuantity"),
+            @Mapping(target = "inboundItemInfo.actualUnitPrice", source = "actualUnitPrice"),
+            @Mapping(target = "inboundItemInfo.subtotal", source = "subTotal"),
+            @Mapping(target = "inboundItemInfo.batchNo", source = "batchNo"),
+            @Mapping(target = "inboundItemInfo.locationNo", ignore = true)
     })
     InboundOrderItem inboundOrderItemReqDTOToEntity(InboundOrderItemReqDTO itemDTO);
-
-    default InboundItemInfo buildInboundItemInfo(InboundOrderItemReqDTO dto) {
-        if (dto == null) {
-            return null;
-        }
-        return new InboundItemInfo(
-                dto.getMaterialId(),
-                dto.getInboundQuantity(),
-                dto.getActualUnitPrice(),
-                dto.getSubTotal(), // ✅ 直接从DTO映射
-                null, // batchNo
-                null  // locationNo
-        );
-    }
-
-    default List<InboundOrderItemRespDTO> convertItemRespList(List<InboundOrderItem> items) {
-        if (CollectionUtils.isEmpty(items)) {
-            return Collections.emptyList();
-        }
-        List<InboundOrderItemRespDTO> itemDTOs = new ArrayList<>();
-        for (InboundOrderItem item : items) {
-            itemDTOs.add(inboundOrderItemToRespDTO(item));
-        }
-        return itemDTOs;
-    }
 
     @Mappings({
             @Mapping(target = "inboundOrderId", source = "inboundOrderId"),

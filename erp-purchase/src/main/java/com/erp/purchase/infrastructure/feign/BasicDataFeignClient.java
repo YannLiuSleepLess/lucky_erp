@@ -1,6 +1,7 @@
 package com.erp.purchase.infrastructure.feign;
 
 import com.erp.common.result.R;
+import com.erp.purchase.domain.dto.DefaultSupplierInfoDTO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -56,6 +57,15 @@ public interface BasicDataFeignClient {
     R<Map<Long, MaterialInfoDTO>> batchQueryMaterials(@RequestParam("materialIds") List<Long> materialIds);
 
     /**
+     * 批量查询物料的默认供应信息
+     *
+     * @param materialIds 物料ID列表
+     * @return Map<物料ID, 默认供应信息>
+     */
+    @GetMapping("/material/batch-default-supplier-info")
+    R<Map<Long, DefaultSupplierInfoDTO>> batchGetDefaultSupplierInfo(@RequestParam("materialIds") List<Long> materialIds);
+
+    /**
      * 查询供应商名称
      *
      * @param supplierId 供应商ID
@@ -63,6 +73,15 @@ public interface BasicDataFeignClient {
      */
     @GetMapping("/supplier/name")
     R<String> getSupplierName(@RequestParam("supplierId") Long supplierId);
+
+    /**
+     * 查询仓库名称
+     *
+     * @param warehouseId 仓库ID
+     * @return 仓库名称
+     */
+    @GetMapping("/warehouse/name")
+    R<String> getWarehouseName(@RequestParam("warehouseId") Long warehouseId);
 
     /**
      * 物料信息DTO（简化版，供其他服务调用）

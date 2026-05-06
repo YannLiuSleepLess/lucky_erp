@@ -31,7 +31,7 @@ public class StockInDomainServiceImpl implements StockInDomainService {
     private final BusinessNoGenerator businessNoGenerator;
 
     @Override
-    public StockIn createStockInFromPurchaseOrder(PurchaseOrder purchaseOrder) {
+    public StockIn createStockInFromPurchaseOrder(PurchaseOrder purchaseOrder, Long warehouseId, String warehouseName) {
         // 生成入库单号
         String stockInNo = businessNoGenerator.generateStockInNo();
 
@@ -44,8 +44,8 @@ public class StockInDomainServiceImpl implements StockInDomainService {
                 purchaseOrder.getOrderInfo().getSupplierName(),
                 purchaseOrder.getId(),
                 purchaseOrder.getOrderInfo().getOrderNo(),
-                2042209162419089410L, // TODO: 临时硬编码仓库ID,后续优化
-                "西安仓库", // TODO: 仓库名称，后续从仓库服务获取
+                warehouseId, // 使用审核时指定的仓库ID
+                warehouseName, // 使用查询到的仓库名称
                 StockInStatusConstant.STATUS_PENDING, // 待确认状态
                 purchaseOrder.getOrderInfo().getTotalAmount(),
                 "由采购订单" + purchaseOrder.getOrderInfo().getOrderNo() + "自动生成"

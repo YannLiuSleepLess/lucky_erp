@@ -1,7 +1,7 @@
 package com.erp.purchase.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.purchase.application.dto.req.StockInPageQueryReqDTO;
+import com.erp.purchase.domain.dto.req.StockInPageQueryReqDTO;
 import com.erp.purchase.domain.entity.StockIn;
 import com.erp.purchase.infrastructure.po.StockInPO;
 

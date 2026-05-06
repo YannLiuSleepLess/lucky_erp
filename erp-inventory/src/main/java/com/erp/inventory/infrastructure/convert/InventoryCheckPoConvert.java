@@ -17,7 +17,12 @@ public interface InventoryCheckPoConvert {
 
     @Mappings({
             @Mapping(target = "items", ignore = true),
-            @Mapping(target = "checkInfo", expression = "java(new CheckInfo(inventoryCheckPO.getCheckNo(), inventoryCheckPO.getCheckDate(), inventoryCheckPO.getWarehouseId(), inventoryCheckPO.getStatus(), inventoryCheckPO.getRemark()))")
+            @Mapping(target = "checkInfo.checkNo", source = "checkNo"),
+            @Mapping(target = "checkInfo.checkDate", source = "checkDate"),
+            @Mapping(target = "checkInfo.warehouseId", source = "warehouseId"),
+            @Mapping(target = "checkInfo.warehouseName", source = "warehouseName"),
+            @Mapping(target = "checkInfo.status", source = "status"),
+            @Mapping(target = "checkInfo.remark", source = "remark")
     })
     InventoryCheck inventoryCheckPOToEntity(InventoryCheckPO inventoryCheckPO);
 
@@ -36,6 +41,7 @@ public interface InventoryCheckPoConvert {
             @Mapping(target = "checkNo", source = "checkInfo.checkNo"),
             @Mapping(target = "checkDate", source = "checkInfo.checkDate"),
             @Mapping(target = "warehouseId", source = "checkInfo.warehouseId"),
+            @Mapping(target = "warehouseName", source = "checkInfo.warehouseName"),
             @Mapping(target = "status", source = "checkInfo.status"),
             @Mapping(target = "remark", source = "checkInfo.remark")
     })
@@ -54,7 +60,13 @@ public interface InventoryCheckPoConvert {
     }
 
     @Mappings({
-            @Mapping(target = "checkItemInfo", expression = "java(new CheckItemInfo(inventoryCheckItemPO.getMaterialId(), inventoryCheckItemPO.getSystemInventoryQuantity(), inventoryCheckItemPO.getActualInventoryQuantity(), inventoryCheckItemPO.getDifferenceQuantity(), inventoryCheckItemPO.getDifferenceReason(), inventoryCheckItemPO.getBatchNo(), inventoryCheckItemPO.getLocationNo()))")
+            @Mapping(target = "checkItemInfo.materialId", source = "materialId"),
+            @Mapping(target = "checkItemInfo.systemInventoryQuantity", source = "systemInventoryQuantity"),
+            @Mapping(target = "checkItemInfo.actualInventoryQuantity", source = "actualInventoryQuantity"),
+            @Mapping(target = "checkItemInfo.differenceQuantity", source = "differenceQuantity"),
+            @Mapping(target = "checkItemInfo.differenceReason", source = "differenceReason"),
+            @Mapping(target = "checkItemInfo.batchNo", source = "batchNo"),
+            @Mapping(target = "checkItemInfo.locationNo", source = "locationNo")
     })
     InventoryCheckItem inventoryCheckItemPOToEntity(InventoryCheckItemPO inventoryCheckItemPO);
 

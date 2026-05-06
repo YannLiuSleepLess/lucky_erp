@@ -1,11 +1,9 @@
 package com.erp.finance.infrastructure.convert;
 
 import com.erp.finance.domain.entity.AccountsPayable;
-import com.erp.finance.domain.entity.valueObject.PayableInfo;
 import com.erp.finance.infrastructure.po.AccountsPayablePO;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.Named;
 import org.mapstruct.factory.Mappers;
 
 @Mapper
@@ -25,22 +23,15 @@ public interface AccountsPayablePoConvert {
     @Mapping(target = "status", source = "payableInfo.status")
     AccountsPayablePO toPO(AccountsPayable accountsPayable);
 
-    @Mapping(target = "payableInfo", source = ".", qualifiedByName = "toPayableInfo")
+    @Mapping(target = "payableInfo.payableNo", source = "payableNo")
+    @Mapping(target = "payableInfo.purchaseOrderId", source = "purchaseOrderId")
+    @Mapping(target = "payableInfo.purchaseOrderNo", source = "purchaseOrderNo")
+    @Mapping(target = "payableInfo.supplierId", source = "supplierId")
+    @Mapping(target = "payableInfo.supplierName", source = "supplierName")
+    @Mapping(target = "payableInfo.payableAmount", source = "payableAmount")
+    @Mapping(target = "payableInfo.paidAmount", source = "paidAmount")
+    @Mapping(target = "payableInfo.unpaidAmount", source = "unpaidAmount")
+    @Mapping(target = "payableInfo.dueDate", source = "dueDate")
+    @Mapping(target = "payableInfo.status", source = "status")
     AccountsPayable toEntity(AccountsPayablePO po);
-
-    @Named("toPayableInfo")
-    default PayableInfo toPayableInfo(AccountsPayablePO po) {
-        return new PayableInfo(
-                po.getPayableNo(),
-                po.getPurchaseOrderId(),
-                po.getPurchaseOrderNo(),
-                po.getSupplierId(),
-                po.getSupplierName(),
-                po.getPayableAmount(),
-                po.getPaidAmount(),
-                po.getUnpaidAmount(),
-                po.getDueDate(),
-                po.getStatus()
-        );
-    }
 }

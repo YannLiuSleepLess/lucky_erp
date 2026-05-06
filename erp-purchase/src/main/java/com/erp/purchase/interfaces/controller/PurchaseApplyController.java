@@ -2,12 +2,12 @@ package com.erp.purchase.interfaces.controller;
 
 import com.erp.common.result.PageResult;
 import com.erp.common.result.R;
-import com.erp.purchase.application.dto.PurchaseApplyCreateReqDTO;
-import com.erp.purchase.application.dto.PurchaseApplyItemDTO;
-import com.erp.purchase.application.dto.PurchaseApplyRespDTO;
-import com.erp.purchase.application.dto.PurchaseApplyUpdateReqDTO;
-import com.erp.purchase.application.dto.req.PurchaseApplyPageQueryReqDTO;
 import com.erp.purchase.application.service.PurchaseApplyAppService;
+import com.erp.purchase.domain.dto.PurchaseApplyCreateReqDTO;
+import com.erp.purchase.domain.dto.PurchaseApplyItemDTO;
+import com.erp.purchase.domain.dto.PurchaseApplyRespDTO;
+import com.erp.purchase.domain.dto.PurchaseApplyUpdateReqDTO;
+import com.erp.purchase.domain.dto.req.PurchaseApplyPageQueryReqDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

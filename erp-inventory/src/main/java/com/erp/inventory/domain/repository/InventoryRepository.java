@@ -1,7 +1,7 @@
 package com.erp.inventory.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.inventory.application.dto.req.InventoryPageQueryReqDTO;
+import com.erp.inventory.domain.dto.req.InventoryPageQueryReqDTO;
 import com.erp.inventory.domain.entity.Inventory;
 
 import java.util.List;
@@ -34,4 +34,14 @@ public interface InventoryRepository {
      * @return 库存分页数据
      */
     IPage<Inventory> pageQuery(InventoryPageQueryReqDTO queryReqDTO);
+
+    /**
+     * 根据仓库ID和物料关键字查询库存列表
+     * 支持通过物料编码或名称模糊查询
+     *
+     * @param warehouseId     仓库ID
+     * @param materialKeyword 物料关键字（编码或名称）
+     * @return 库存列表
+     */
+    List<Inventory> findByWarehouseIdAndMaterialKeyword(Long warehouseId, String materialKeyword);
 }

@@ -1,7 +1,7 @@
 package com.erp.auth.domain.repository;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.erp.auth.application.dto.req.RolePageQueryReqDTO;
+import com.erp.auth.domain.dto.req.RolePageQueryReqDTO;
 import com.erp.auth.domain.entity.Role;
 
 import java.util.List;
@@ -52,14 +52,6 @@ public interface RoleRepository {
     List<Role> findByMenuId(Long menuId);
 
     /**
-     * 根据租户ID查询角色列表
-     *
-     * @param tenantId 租户ID
-     * @return 角色实体列表
-     */
-    List<Role> findByTenantId(Long tenantId);
-
-    /**
      * 根据角色ID查询已绑定的菜单ID列表
      *
      * @param roleId 角色ID
@@ -75,6 +67,14 @@ public interface RoleRepository {
      * @return 角色分页数据
      */
     IPage<Role> pageQuery(RolePageQueryReqDTO queryReqDTO);
+
+    /**
+     * 根据关键词模糊查询角色（支持角色名称和角色编码）
+     *
+     * @param keyword 查询关键词
+     * @return 角色列表
+     */
+    List<Role> findByKeyword(String keyword);
 
     /**
      * 为角色分配菜单

@@ -3,7 +3,7 @@ package com.erp.basic.infrastructure.repository;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.erp.basic.application.dto.req.CustomerPageQueryReqDTO;
+import com.erp.basic.domain.dto.req.CustomerPageQueryReqDTO;
 import com.erp.basic.domain.entity.Customer;
 import com.erp.basic.domain.repository.CustomerRepository;
 import com.erp.basic.infrastructure.convert.CustomerPoConvert;
@@ -202,7 +202,8 @@ public class CustomerDBRepository implements CustomerRepository {
         // 租户隔离
         wrapper.eq(CustomerPO::getTenantId, TenantContextHolder.getTenantId());
 
-        // 限制返回数量，避免过多数据
+        // 按创建时间倒序，限制返回20条
+        wrapper.orderByDesc(CustomerPO::getCreateTime);
         wrapper.last("LIMIT 20");
 
         List<CustomerPO> poList = customerMapper.selectList(wrapper);

@@ -33,11 +33,12 @@ public interface TenantMapper extends BaseMapper<TenantPO> {
                 u.status as user_status,
                 t.id as tenant_id,
                 t.status as tenant_status,
-                string_agg(r.role_code, ',') as role_codes
+                string_agg(DISTINCT m.permission_flag, ',') as permission_flags
             FROM "user" u
             INNER JOIN tenant t ON u.tenant_id = t.id
             LEFT JOIN user_role ur ON u.id = ur.user_id
-            LEFT JOIN role r ON ur.role_id = r.id AND r.deleted = 0
+            LEFT JOIN role_menu rm ON ur.role_id = rm.role_id
+            LEFT JOIN menu m ON rm.menu_id = m.id AND m.deleted = 0 AND m.permission_flag IS NOT NULL
             WHERE u.id = #{userId}
               AND t.id = #{tenantId}
               AND u.deleted = 0
@@ -51,7 +52,7 @@ public interface TenantMapper extends BaseMapper<TenantPO> {
             @Result(property = "userStatus", column = "user_status"),
             @Result(property = "tenantId", column = "tenant_id"),
             @Result(property = "tenantStatus", column = "tenant_status"),
-            @Result(property = "roleCodes", column = "role_codes")
+            @Result(property = "permissionFlags", column = "permission_flags")
     })
     TenantUserValidationResult selectTenantUserJoint(@Param("userId") Long userId,
                                                      @Param("tenantId") Long tenantId);

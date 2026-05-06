@@ -3,23 +3,24 @@ package com.erp.basic.application.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.erp.basic.application.assembler.MaterialConvert;
 import com.erp.basic.application.assembler.MaterialPageConvert;
-import com.erp.basic.application.dto.BindSupplierRelationReqDTO;
-import com.erp.basic.application.dto.MaterialItemDTO;
-import com.erp.basic.application.dto.MaterialReqDTO;
-import com.erp.basic.application.dto.MaterialRespDTO;
-import com.erp.basic.application.dto.req.MaterialPageQueryReqDTO;
-import com.erp.basic.application.dto.req.UnbindSupplierRelationReqDTO;
-import com.erp.basic.constant.MaterialConstant;
+import com.erp.basic.domain.dto.*;
+import com.erp.basic.domain.dto.req.MaterialPageQueryReqDTO;
+import com.erp.basic.domain.dto.req.UnbindSupplierRelationReqDTO;
+import com.erp.basic.domain.dto.resp.MaterialSimpleRespDTO;
 import com.erp.basic.domain.entity.Material;
 import com.erp.basic.domain.entity.MaterialSupplierRelation;
 import com.erp.basic.domain.entity.Supplier;
 import com.erp.basic.domain.entity.valueobject.MaterialInfo;
+import com.erp.basic.domain.repository.MaterialCacheRepository;
 import com.erp.basic.domain.repository.MaterialRepository;
 import com.erp.basic.domain.repository.SupplierRepository;
+import com.erp.basic.domain.service.MaterialDomainService;
 import com.erp.basic.exception.BasicDataErrorCodeEnum;
+import com.erp.common.constant.CommonStatusConstant;
 import com.erp.common.exception.BusinessException;
 import com.erp.common.result.PageResult;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -28,6 +29,7 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -36,18 +38,21 @@ import java.util.stream.Collectors;
  *
  * @author ERP Team
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MaterialAppService {
 
     private final MaterialRepository materialRepository;
     private final SupplierRepository supplierRepository;
+    private final MaterialDomainService materialDomainService;
+    private final MaterialCacheRepository materialCacheRepository;
 
     @Transactional(rollbackFor = Exception.class)
     public void createMaterial(MaterialReqDTO reqDTO) {
         Material material = MaterialConvert.INSTANCE.materialReqDTOToEntityConvert(reqDTO);
         // 新创建的物料默认为禁用状态,需要配置供应商后才能启用
-        material.setStatus(MaterialConstant.STATUS_DISABLED);
+        material.setStatus(CommonStatusConstant.STATUS_DISABLED);
 
         materialRepository.save(material);
     }
@@ -77,6 +82,9 @@ public class MaterialAppService {
         existingMaterial.updateInfo(newInfo);
 
         materialRepository.update(existingMaterial);
+
+        // 清除该物料的缓存（依赖TTL自动过期）
+        materialCacheRepository.evictMaterialCache(reqDTO.getId());
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -142,17 +150,8 @@ public class MaterialAppService {
             throw new BusinessException(BasicDataErrorCodeEnum.MATERIAL_NOT_FOUND);
         }
 
-        // 校验:默认供应商本身必须是"启用"状态
-        MaterialSupplierRelation defaultSupplier = material.getDefaultSupplier();
-        if (defaultSupplier != null) {
-            Supplier supplier = supplierRepository.findById(defaultSupplier.getSupplierId());
-            if (supplier == null || !supplier.isValid()) {
-                throw new BusinessException(BasicDataErrorCodeEnum.MATERIAL_DEFAULT_SUPPLIER_DISABLED);
-            }
-        }
-
-        material.enable();
-        materialRepository.update(material);
+        // 委托给领域服务处理复杂的启用规则
+        materialDomainService.enableMaterial(material);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -161,8 +160,9 @@ public class MaterialAppService {
         if (material == null) {
             throw new BusinessException(BasicDataErrorCodeEnum.MATERIAL_NOT_FOUND);
         }
-        material.disable();
-        materialRepository.update(material);
+
+        // 委托给领域服务处理禁用逻辑
+        materialDomainService.disableMaterial(material);
     }
 
     /**
@@ -243,6 +243,31 @@ public class MaterialAppService {
     }
 
     /**
+     * 批量查询物料的默认供应信息
+     * <p>使用SQL联表查询，一次性获取所有物料的默认供应商信息</p>
+     *
+     * @param materialIds 物料ID列表
+     * @return Map<物料ID, 默认供应信息>
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, DefaultSupplierInfoDTO> batchGetDefaultSupplierInfo(List<Long> materialIds) {
+        if (materialIds == null || materialIds.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        // 通过仓储层执行联表查询
+        List<DefaultSupplierInfoDTO> resultList = materialRepository.batchGetDefaultSupplierInfo(materialIds);
+
+        // 转换为Map结构，key为materialId
+        return resultList.stream()
+                .collect(Collectors.toMap(
+                        DefaultSupplierInfoDTO::getMaterialId,
+                        dto -> dto,
+                        (existing, replacement) -> existing
+                ));
+    }
+
+    /**
      * 批量校验物料是否可用指定供应商
      *
      * @param materialIds 物料ID列表
@@ -255,25 +280,14 @@ public class MaterialAppService {
             return List.of();
         }
 
-        // 找出所有没有配置该供应商或供应商状态不可用的物料
-        return materialIds.stream()
-                .filter(materialId -> {
-                    Material material = materialRepository.findById(materialId);
-                    if (material == null || material.getSupplierRelations() == null) {
-                        return true; // 物料不存在或没有关系,视为不可用
-                    }
-
-                    // 查找是否有该供应商的关系且状态为可供应(1)
-                    boolean hasValidRelation = material.getSupplierRelations().stream()
-                            .anyMatch(relation ->
-                                    relation.getSupplierId().equals(supplierId) &&
-                                            relation.getStatus() != null &&
-                                            relation.getStatus() == 1
-                            );
-
-                    return !hasValidRelation;
-                })
+        // 查询所有物料
+        List<Material> materials = materialIds.stream()
+                .map(materialRepository::findById)
+                .filter(m -> m != null)
                 .collect(Collectors.toList());
+
+        // 委托给领域服务进行批量校验
+        return materialDomainService.validateMaterialSupplier(materials, supplierId);
     }
 
     /**
@@ -289,71 +303,15 @@ public class MaterialAppService {
             throw new BusinessException(BasicDataErrorCodeEnum.MATERIAL_NOT_FOUND);
         }
 
-        // 检查是否已存在该供应商关系
-        boolean exists = material.getSupplierRelations().stream()
-                .anyMatch(r -> r.getSupplierId().equals(reqDTO.getSupplierId()));
-
-        MaterialSupplierRelation relation;
-        if (exists) {
-            // 更新现有关系
-            relation = material.getSupplierRelations().stream()
-                    .filter(r -> r.getSupplierId().equals(reqDTO.getSupplierId()))
-                    .findFirst()
-                    .orElseThrow(() -> new BusinessException(BasicDataErrorCodeEnum.MATERIAL_SUPPLIER_RELATION_NOT_FOUND));
-
-            relation.setSupplyPrice(reqDTO.getSupplyPrice());
-            relation.setDeliveryDays(reqDTO.getDeliveryDays());
-            if (reqDTO.getStatus() != null) {
-                relation.setStatus(reqDTO.getStatus());
-            }
-
-            // 处理默认供应商设置
-            handleDefaultSupplier(material, reqDTO.getSupplierId(), reqDTO.getIsDefault());
-        } else {
-            // 创建新关系
-            material.addSupplier(
-                    reqDTO.getSupplierId(),
-                    reqDTO.getSupplyPrice(),
-                    reqDTO.getDeliveryDays()
-            );
-
-            // 获取刚添加的关系
-            relation = material.getSupplierRelations().stream()
-                    .filter(r -> r.getSupplierId().equals(reqDTO.getSupplierId()))
-                    .findFirst()
-                    .orElseThrow(() -> new BusinessException(BasicDataErrorCodeEnum.MATERIAL_SUPPLIER_RELATION_NOT_FOUND));
-
-            // 设置状态
-            if (reqDTO.getStatus() != null) {
-                relation.setStatus(reqDTO.getStatus());
-            }
-
-            // 处理默认供应商设置
-            handleDefaultSupplier(material, reqDTO.getSupplierId(), reqDTO.getIsDefault());
-        }
-
-        materialRepository.update(material);
-    }
-
-    /**
-     * 处理默认供应商设置逻辑
-     *
-     * @param material   物料实体
-     * @param supplierId 供应商ID
-     * @param isDefault  是否设为默认供应商
-     */
-    private void handleDefaultSupplier(Material material, Long supplierId, Boolean isDefault) {
-        if (Boolean.TRUE.equals(isDefault)) {
-            // 设置为默认供应商
-            material.setDefaultSupplier(supplierId);
-        } else if (Boolean.FALSE.equals(isDefault)) {
-            // 如果明确指定为非默认，且当前是默认供应商，则取消默认
-            MaterialSupplierRelation currentDefault = material.getDefaultSupplier();
-            if (currentDefault != null && currentDefault.getSupplierId().equals(supplierId)) {
-                // 注意：取消默认后需要指定新的默认供应商，这里暂不处理，由业务决定
-                // 如果需要自动指定，可以在这里添加逻辑
-            }
-        }
+        // 委托给领域服务处理复杂的绑定逻辑
+        materialDomainService.bindSupplierRelation(
+                material,
+                reqDTO.getSupplierId(),
+                reqDTO.getSupplyPrice(),
+                reqDTO.getDeliveryDays(),
+                reqDTO.getStatus(),
+                reqDTO.getIsDefault()
+        );
     }
 
     /**
@@ -369,60 +327,59 @@ public class MaterialAppService {
             throw new BusinessException(BasicDataErrorCodeEnum.MATERIAL_NOT_FOUND);
         }
 
-        // 2. 检查该供应商关系是否存在
-        MaterialSupplierRelation relation = material.getSupplierRelations().stream()
-                .filter(r -> r.getSupplierId().equals(reqDTO.getSupplierId()))
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(
-                        String.format("物料[ID:%s]未绑定供应商[ID:%s]", reqDTO.getMaterialId(), reqDTO.getSupplierId())
-                ));
-
-        // 3. 校验:默认供应商不能直接删除
-        if (relation.getIsDefault() != null && relation.getIsDefault() == 1) {
-            throw new BusinessException(BasicDataErrorCodeEnum.MATERIAL_DEFAULT_SUPPLIER_CANNOT_DELETE);
-        }
-
-        // 4. 执行删除
-        materialRepository.deleteSupplierRelation(reqDTO.getMaterialId(), reqDTO.getSupplierId());
+        // 2. 委托给领域服务处理解除绑定的复杂逻辑
+        materialDomainService.unbindSupplierRelation(material, reqDTO.getSupplierId());
     }
 
     /**
      * 批量查询物料信息（供其他服务调用）
+     * <p>带Redis缓存优化，减少数据库查询压力</p>
      *
      * @param materialIds 物料ID列表
      * @return Map<物料ID, 物料信息>
      */
     @Transactional(readOnly = true)
-    public Map<Long, MaterialInfoDTO> batchQueryMaterials(List<Long> materialIds) {
+    public Map<Long, MaterialSimpleRespDTO> batchQueryMaterials(List<Long> materialIds) {
         if (CollectionUtils.isEmpty(materialIds)) {
             return new HashMap<>();
         }
 
-        Map<Long, MaterialInfoDTO> result = new HashMap<>();
-        for (Long materialId : materialIds) {
-            Material material = materialRepository.findById(materialId);
-            if (material != null) {
-                MaterialInfoDTO dto = new MaterialInfoDTO();
-                dto.setId(material.getId());
-                dto.setMaterialName(material.getMaterialInfo().getMaterialName());
-                dto.setMaterialCode(material.getMaterialInfo().getMaterialCode());
-                dto.setSpec(material.getMaterialInfo().getSpec());
-                dto.setUnit(material.getMaterialInfo().getUnit());
-                result.put(materialId, dto);
-            }
+        // 1. 尝试从缓存获取
+        Optional<Map<Long, MaterialSimpleRespDTO>> cachedResult =
+                materialCacheRepository.getBatchMaterials(materialIds);
+
+        if (cachedResult.isPresent()) {
+            log.debug("命中物料批量查询缓存, size={}", cachedResult.get().size());
+            return cachedResult.get();
         }
+
+        // 2. 缓存未命中，查询数据库
+        Map<Long, MaterialSimpleRespDTO> result = queryFromDatabase(materialIds);
+
+        // 3. 写入缓存（5分钟过期）
+        if (!result.isEmpty()) {
+            materialCacheRepository.cacheBatchMaterials(materialIds, result, 300);
+        }
+
         return result;
     }
 
     /**
-     * 物料信息DTO（简化版，用于批量查询）
+     * 从数据库查询物料信息
+     *
+     * @param materialIds 物料ID列表
+     * @return 物料信息Map
      */
-    @lombok.Data
-    public static class MaterialInfoDTO {
-        private Long id;
-        private String materialName;
-        private String materialCode;
-        private String spec;
-        private String unit;
+    private Map<Long, MaterialSimpleRespDTO> queryFromDatabase(List<Long> materialIds) {
+        Map<Long, MaterialSimpleRespDTO> result = new HashMap<>();
+        for (Long materialId : materialIds) {
+            Material material = materialRepository.findById(materialId);
+            if (material != null) {
+                // 使用 MapStruct 转换
+                MaterialSimpleRespDTO dto = MaterialConvert.INSTANCE.materialToSimpleDTO(material);
+                result.put(materialId, dto);
+            }
+        }
+        return result;
     }
 }

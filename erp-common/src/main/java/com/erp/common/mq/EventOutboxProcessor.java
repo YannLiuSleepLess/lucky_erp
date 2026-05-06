@@ -47,11 +47,11 @@ public class EventOutboxProcessor {
     private final ObjectMapper objectMapper;
 
     /**
-     * 每60秒扫描一次待发送的事件
+     * 扫描待发送的事件
      * 使用 fixedDelay 确保上一次执行完成后再开始下一次
-     * 12个实例 × 2次/分钟 = 24次查询/分钟，降低数据库压力
+     * 生产环境建议配置为 60000（1分钟），根据事件量调整
      */
-    @Scheduled(fixedDelay = 60000 * 5)
+    @Scheduled(fixedDelayString = "${erp.mq.outbox.scan-interval:60000}")
     public void processPendingEvents() {
         log.debug("开始扫描待发送的领域事件...");
 

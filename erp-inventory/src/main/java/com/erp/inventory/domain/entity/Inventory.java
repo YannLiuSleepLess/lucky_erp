@@ -1,7 +1,9 @@
 package com.erp.inventory.domain.entity;
 
+import com.erp.common.exception.BusinessException;
 import com.erp.inventory.constant.InventoryStockStatusConstant;
 import com.erp.inventory.domain.entity.valueobject.InventoryInfo;
+import com.erp.inventory.exception.InventoryErrorCodeEnum;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -37,7 +39,11 @@ public class Inventory implements Serializable {
                     inventoryInfo.getSafetyStock(),
                     newStatus,
                     inventoryInfo.getBatchNo(),
-                    inventoryInfo.getLocationNo()
+                    inventoryInfo.getLocationNo(),
+                    inventoryInfo.getMaterialCode(),
+                    inventoryInfo.getMaterialName(),
+                    inventoryInfo.getWarehouseCode(),
+                    inventoryInfo.getWarehouseName()
             );
         }
     }
@@ -46,7 +52,7 @@ public class Inventory implements Serializable {
         if (inventoryInfo != null) {
             BigDecimal newQuantity = inventoryInfo.getCurrentQuantity().subtract(quantity);
             if (newQuantity.compareTo(BigDecimal.ZERO) < 0) {
-                throw new IllegalArgumentException("库存数量不足");
+                throw new BusinessException(InventoryErrorCodeEnum.INVENTORY_INSUFFICIENT);
             }
             Integer newStatus = calculateStockStatus(newQuantity, inventoryInfo.getSafetyStock());
             this.inventoryInfo = new InventoryInfo(
@@ -56,7 +62,11 @@ public class Inventory implements Serializable {
                     inventoryInfo.getSafetyStock(),
                     newStatus,
                     inventoryInfo.getBatchNo(),
-                    inventoryInfo.getLocationNo()
+                    inventoryInfo.getLocationNo(),
+                    inventoryInfo.getMaterialCode(),
+                    inventoryInfo.getMaterialName(),
+                    inventoryInfo.getWarehouseCode(),
+                    inventoryInfo.getWarehouseName()
             );
         }
     }
@@ -71,7 +81,11 @@ public class Inventory implements Serializable {
                     safetyStock,
                     newStatus,
                     inventoryInfo.getBatchNo(),
-                    inventoryInfo.getLocationNo()
+                    inventoryInfo.getLocationNo(),
+                    inventoryInfo.getMaterialCode(),
+                    inventoryInfo.getMaterialName(),
+                    inventoryInfo.getWarehouseCode(),
+                    inventoryInfo.getWarehouseName()
             );
         }
     }

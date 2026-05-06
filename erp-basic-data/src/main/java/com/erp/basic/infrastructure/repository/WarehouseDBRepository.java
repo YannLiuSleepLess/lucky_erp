@@ -3,7 +3,7 @@ package com.erp.basic.infrastructure.repository;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.erp.basic.application.dto.req.WarehousePageQueryReqDTO;
+import com.erp.basic.domain.dto.req.WarehousePageQueryReqDTO;
 import com.erp.basic.domain.entity.Warehouse;
 import com.erp.basic.domain.repository.WarehouseRepository;
 import com.erp.basic.infrastructure.convert.WarehousePoConvert;
@@ -138,6 +138,34 @@ public class WarehouseDBRepository implements WarehouseRepository {
         warehousePage.setRecords(warehouseList);
 
         return warehousePage;
+    }
+
+    @Override
+    public List<Warehouse> searchByKeyword(String keyword) {
+        // 构建查询条件
+        LambdaQueryWrapper<WarehousePO> wrapper = new LambdaQueryWrapper<>();
+
+        // 如果关键字不为空，在仓库名称和仓库编码中模糊匹配
+        if (StringUtils.hasText(keyword)) {
+            wrapper.and(w -> w.like(WarehousePO::getWarehouseName, keyword)
+                    .or()
+                    .like(WarehousePO::getWarehouseCode, keyword));
+        }
+
+        // 租户ID过滤（多租户隔离）
+        wrapper.eq(WarehousePO::getTenantId, TenantContextHolder.getTenantId());
+
+        // 按创建时间倒序排列，限制20条
+        wrapper.orderByDesc(WarehousePO::getCreateTime);
+        wrapper.last("LIMIT 20");
+
+        // 执行查询
+        List<WarehousePO> poList = warehouseMapper.selectList(wrapper);
+
+        // 转换为领域实体列表
+        return poList.stream()
+                .map(WarehousePoConvert.INSTANCE::warehousePOToEntity)
+                .collect(Collectors.toList());
     }
 
     /**

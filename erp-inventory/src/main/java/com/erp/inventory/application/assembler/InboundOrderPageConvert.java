@@ -1,6 +1,6 @@
 package com.erp.inventory.application.assembler;
 
-import com.erp.inventory.application.dto.resp.InboundOrderItemDTO;
+import com.erp.inventory.domain.dto.resp.InboundOrderItemDTO;
 import com.erp.inventory.domain.entity.InboundOrder;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -41,5 +41,6 @@ public interface InboundOrderPageConvert {
     @Mapping(target = "totalAmount", source = "inboundInfo.totalAmount")
     @Mapping(target = "status", source = "inboundInfo.status")
     @Mapping(target = "remark", source = "inboundInfo.remark")
+    @Mapping(target = "createTime", source = "createTime")
     InboundOrderItemDTO inboundOrderToItemDTO(InboundOrder inboundOrder);
 }

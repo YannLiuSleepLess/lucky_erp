@@ -1,10 +1,10 @@
--- dev.accounts_payable definition
+-- prod.accounts_payable definition
 
 -- Drop table
 
--- DROP TABLE accounts_payable;
+-- DROP TABLE prod.accounts_payable;
 
-CREATE TABLE accounts_payable
+CREATE TABLE prod.accounts_payable
 (
     id                int8                     NOT NULL,
     tenant_id         int8                     NOT NULL,
@@ -28,13 +28,13 @@ CREATE TABLE accounts_payable
 );
 
 
--- dev.accounts_receivable definition
+-- prod.accounts_receivable definition
 
 -- Drop table
 
--- DROP TABLE accounts_receivable;
+-- DROP TABLE prod.accounts_receivable;
 
-CREATE TABLE accounts_receivable
+CREATE TABLE prod.accounts_receivable
 (
     id                 int8                     NOT NULL,
     tenant_id          int8                     NOT NULL,
@@ -51,18 +51,20 @@ CREATE TABLE accounts_receivable
     uncollected_amount numeric(10, 2)           NOT NULL,
     due_date           timestamp                NOT NULL,
     status             int2                     NOT NULL,
+    sale_order_no      varchar(64) NULL,
+    customer_name      varchar(128) NULL,
     CONSTRAINT accounts_receivable_pkey PRIMARY KEY (id),
     CONSTRAINT accounts_receivable_unique UNIQUE (sale_order_id)
 );
 
 
--- dev.domain_event_outbox definition
+-- prod.domain_event_outbox definition
 
 -- Drop table
 
--- DROP TABLE domain_event_outbox;
+-- DROP TABLE prod.domain_event_outbox;
 
-CREATE TABLE domain_event_outbox
+CREATE TABLE prod.domain_event_outbox
 (
     id             int8                    NOT NULL,
     tenant_id      int8                    NOT NULL,
@@ -84,18 +86,18 @@ CREATE TABLE domain_event_outbox
     CONSTRAINT domain_event_outbox_event_id_key UNIQUE (event_id),
     CONSTRAINT domain_event_outbox_pkey PRIMARY KEY (id)
 );
-CREATE INDEX idx_outbox_create_time ON dev.domain_event_outbox USING btree (create_time);
-CREATE INDEX idx_outbox_status ON dev.domain_event_outbox USING btree (status);
-CREATE INDEX idx_outbox_tenant ON dev.domain_event_outbox USING btree (tenant_id, status);
+CREATE INDEX idx_outbox_create_time ON prod.domain_event_outbox USING btree (create_time);
+CREATE INDEX idx_outbox_status ON prod.domain_event_outbox USING btree (status);
+CREATE INDEX idx_outbox_tenant ON prod.domain_event_outbox USING btree (tenant_id, status);
 
 
--- dev.collection_record definition
+-- prod.collection_record definition
 
 -- Drop table
 
--- DROP TABLE collection_record;
+-- DROP TABLE prod.collection_record;
 
-CREATE TABLE collection_record
+CREATE TABLE prod.collection_record
 (
     id                     int8           NOT NULL,
     tenant_id              int8           NOT NULL,
@@ -111,17 +113,17 @@ CREATE TABLE collection_record
     collection_method      varchar(50)    NOT NULL,
     remark                 varchar(200) NULL,
     CONSTRAINT collection_record_pkey PRIMARY KEY (id),
-    CONSTRAINT collection_record_accounts_receivable_id_fkey FOREIGN KEY (accounts_receivable_id) REFERENCES accounts_receivable (id)
+    CONSTRAINT collection_record_accounts_receivable_id_fkey FOREIGN KEY (accounts_receivable_id) REFERENCES prod.accounts_receivable (id)
 );
 
 
--- dev.payment_record definition
+-- prod.payment_record definition
 
 -- Drop table
 
--- DROP TABLE payment_record;
+-- DROP TABLE prod.payment_record;
 
-CREATE TABLE payment_record
+CREATE TABLE prod.payment_record
 (
     id                  int8           NOT NULL,
     tenant_id           int8           NOT NULL,
@@ -137,5 +139,5 @@ CREATE TABLE payment_record
     payment_method      varchar(50)    NOT NULL,
     remark              varchar(200) NULL,
     CONSTRAINT payment_record_pkey PRIMARY KEY (id),
-    CONSTRAINT payment_record_accounts_payable_id_fkey FOREIGN KEY (accounts_payable_id) REFERENCES accounts_payable (id)
+    CONSTRAINT payment_record_accounts_payable_id_fkey FOREIGN KEY (accounts_payable_id) REFERENCES prod.accounts_payable (id)
 );

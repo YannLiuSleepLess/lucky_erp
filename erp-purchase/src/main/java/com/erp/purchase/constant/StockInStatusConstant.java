@@ -8,26 +8,19 @@ package com.erp.purchase.constant;
  */
 public final class StockInStatusConstant {
 
-    private StockInStatusConstant() {
-    }
-
     /**
-     * 状态：待确认
+     * 状态：待入库
      */
     public static final int STATUS_PENDING = 1;
-
-    /**
-     * 状态：已确认
-     */
-    public static final int STATUS_CONFIRMED = 2;
-
     /**
      * 状态：已完成
      */
-    public static final int STATUS_COMPLETED = 3;
-
+    public static final int STATUS_COMPLETED = 2;
     /**
      * 状态：已取消
      */
-    public static final int STATUS_CANCELLED = 4;
+    public static final int STATUS_CANCELLED = 3;
+
+    private StockInStatusConstant() {
+    }
 }

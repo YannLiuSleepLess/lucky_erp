@@ -50,6 +50,12 @@ public class PurchaseApplyPO extends BaseEntity {
     private Integer auditStatus;
 
     /**
+     * 执行状态（1：未开始，2：处理中，3：全部完成，4：部分拒绝，5：全部拒绝）
+     */
+    @TableField("execution_status")
+    private Integer executionStatus;
+
+    /**
      * 总金额
      */
     @TableField("total_amount")

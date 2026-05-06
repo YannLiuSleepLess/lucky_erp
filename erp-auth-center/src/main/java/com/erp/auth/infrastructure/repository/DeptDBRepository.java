@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.erp.auth.application.dto.req.DeptPageQueryReqDTO;
+import com.erp.auth.domain.dto.req.DeptPageQueryReqDTO;
 import com.erp.auth.domain.entity.Dept;
 import com.erp.auth.domain.repository.DeptRepository;
 import com.erp.auth.infrastructure.convert.DeptPoConvert;
