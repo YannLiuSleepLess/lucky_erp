@@ -202,6 +202,13 @@ public class OutboundOrderDBRepository implements OutboundOrderRepository {
     }
 
     /**
+     * CAS更新出库单状态
+     */
+    public int casUpdateStatus(Long id, Integer expectedStatus, Integer newStatus) {
+        return outboundOrderMapper.casUpdateStatus(id, expectedStatus, newStatus);
+    }
+
+    /**
      * 应用排序条件
      *
      * @param wrapper        查询包装器

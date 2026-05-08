@@ -34,4 +34,14 @@ public interface TransferOrderRepository {
      * @return 调拨单分页数据
      */
     IPage<TransferOrder> pageQuery(TransferOrderPageQueryReqDTO queryReqDTO);
+
+    /**
+     * CAS更新调拨单状态
+     *
+     * @param id             调拨单ID
+     * @param expectedStatus 期望的当前状态
+     * @param newStatus      新状态
+     * @return 影响行数
+     */
+    int casUpdateStatus(Long id, Integer expectedStatus, Integer newStatus);
 }

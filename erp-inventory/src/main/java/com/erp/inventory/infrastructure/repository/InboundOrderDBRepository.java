@@ -197,6 +197,13 @@ public class InboundOrderDBRepository implements InboundOrderRepository {
     }
 
     /**
+     * CAS更新入库单状态
+     */
+    public int casUpdateStatus(Long id, Integer expectedStatus, Integer newStatus) {
+        return inboundOrderMapper.casUpdateStatus(id, expectedStatus, newStatus);
+    }
+
+    /**
      * 应用排序条件
      *
      * @param wrapper        查询包装器

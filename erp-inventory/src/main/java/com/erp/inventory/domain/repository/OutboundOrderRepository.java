@@ -34,4 +34,14 @@ public interface OutboundOrderRepository {
      * @return 出库单分页数据
      */
     IPage<OutboundOrder> pageQuery(OutboundOrderPageQueryReqDTO queryReqDTO);
+
+    /**
+     * CAS更新出库单状态
+     *
+     * @param id             出库单ID
+     * @param expectedStatus 期望的当前状态
+     * @param newStatus      新状态
+     * @return 影响行数
+     */
+    int casUpdateStatus(Long id, Integer expectedStatus, Integer newStatus);
 }

@@ -21,6 +21,7 @@ import com.erp.inventory.domain.repository.BasicDataRepository;
 import com.erp.inventory.domain.repository.OutboundOrderRepository;
 import com.erp.inventory.exception.InventoryErrorCodeEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +33,7 @@ import java.util.stream.Collectors;
  * 出库单应用服务
  * <p>提供出库单的创建、更新、删除、查询、确认和取消等业务操作</p>
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OutboundOrderAppService {
@@ -156,19 +158,28 @@ public class OutboundOrderAppService {
 
     @Transactional(rollbackFor = Exception.class)
     public void confirmOutboundOrder(Long id) {
+        // 1. CAS抢占式更新状态
+        int affectedRows = outboundOrderRepository.casUpdateStatus(
+                id,
+                OutboundStatusConstant.STATUS_PENDING,
+                OutboundStatusConstant.STATUS_COMPLETED
+        );
+
+        if (affectedRows == 0) {
+            log.warn("出库单状态已被修改或不存在，跳过处理: id={}", id);
+            return;
+        }
+
+        // 2. 重新查询完整的出库单数据
         OutboundOrder outboundOrder = outboundOrderRepository.findById(id);
         if (outboundOrder == null) {
             throw new BusinessException(InventoryErrorCodeEnum.OUTBOUND_ORDER_NOT_FOUND);
         }
 
-        // 1. 确认出库单（领域方法会自动设置出库时间和状态）
-        outboundOrder.confirm();
-        outboundOrderRepository.update(outboundOrder);
-
-        // 2. 减少库存数量（执行实际的库存扣减）
+        // 3. 减少库存数量（执行实际的库存扣减）
         inventoryChangeService.handleOutbound(outboundOrder);
 
-        // 3. 发布出库单确认事件（使用Outbox模式），包含出库时间
+        // 4. 发布出库单确认事件（使用Outbox模式），包含出库时间
         List<OutboundConfirmedEvent.OutboundItem> items = outboundOrder.getItems().stream()
                 .map(item -> new OutboundConfirmedEvent.OutboundItem(
                         item.getOutboundItemInfo().getMaterialId(),

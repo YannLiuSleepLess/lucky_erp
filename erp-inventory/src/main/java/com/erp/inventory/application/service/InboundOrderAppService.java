@@ -150,12 +150,25 @@ public class InboundOrderAppService {
 
     @Transactional(rollbackFor = Exception.class)
     public void confirmInboundOrder(Long id) {
+        // 1. CAS抢占式更新状态
+        int affectedRows = inboundOrderRepository.casUpdateStatus(
+                id,
+                InboundStatusConstant.STATUS_PENDING,
+                InboundStatusConstant.STATUS_COMPLETED
+        );
+
+        if (affectedRows == 0) {
+            log.warn("入库单状态已被修改或不存在，跳过处理: id={}", id);
+            return;
+        }
+
+        // 2. 重新查询完整的入库单数据
         InboundOrder inboundOrder = inboundOrderRepository.findById(id);
         if (inboundOrder == null) {
             throw new BusinessException(InventoryErrorCodeEnum.INBOUND_ORDER_NOT_FOUND);
         }
 
-        // 1. 应用层批量查询物料和仓库信息（用于填充库存冗余字段）
+        // 3. 应用层批量查询物料和仓库信息（用于填充库存冗余字段）
         List<Long> materialIds = inboundOrder.getItems().stream()
                 .map(item -> item.getInboundItemInfo().getMaterialId())
                 .distinct()
@@ -165,14 +178,10 @@ public class InboundOrderAppService {
         Map<Long, MaterialInfoDTO> materialMap = basicDataRepository.batchQueryMaterials(materialIds);
         Map<Long, WarehouseInfoDTO> warehouseMap = basicDataRepository.batchQueryWarehouses(List.of(warehouseId));
 
-        // 2. 更新入库单状态为已完成
-        inboundOrder.confirm();
-        inboundOrderRepository.update(inboundOrder);
-
-        // 3. 增加库存数量（传递冗余字段数据）
+        // 4. 增加库存数量（传递冗余字段数据）
         inventoryChangeService.handleInbound(inboundOrder, materialMap, warehouseMap);
 
-        // 4. 发布入库单确认事件（使用Outbox模式）
+        // 5. 发布入库单确认事件（使用Outbox模式）
         List<InboundConfirmedEvent.InboundItem> items = inboundOrder.getItems().stream()
                 .map(item -> new InboundConfirmedEvent.InboundItem(
                         item.getInboundItemInfo().getMaterialId(),

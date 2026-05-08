@@ -127,12 +127,25 @@ public class TransferOrderAppService {
 
     @Transactional(rollbackFor = Exception.class)
     public void confirmTransferOrder(Long id) {
+        // 1. CAS抢占式更新状态
+        int affectedRows = transferOrderRepository.casUpdateStatus(
+                id,
+                TransferStatusConstant.STATUS_PENDING,
+                TransferStatusConstant.STATUS_COMPLETED
+        );
+
+        if (affectedRows == 0) {
+            log.warn("调拨单状态已被修改或不存在，跳过处理: id={}", id);
+            return;
+        }
+
+        // 2. 重新查询完整的调拨单数据
         TransferOrder transferOrder = transferOrderRepository.findById(id);
         if (transferOrder == null) {
             throw new BusinessException(InventoryErrorCodeEnum.TRANSFER_ORDER_NOT_FOUND);
         }
 
-        // 1. 应用层批量查询物料和仓库信息（用于填充库存冗余字段）
+        // 3. 应用层批量查询物料和仓库信息（用于填充库存冗余字段）
         List<Long> materialIds = transferOrder.getItems().stream()
                 .map(item -> item.getTransferItemInfo().getMaterialId())
                 .distinct()
@@ -144,11 +157,7 @@ public class TransferOrderAppService {
         Map<Long, WarehouseInfoDTO> sourceWarehouseMap = basicDataRepository.batchQueryWarehouses(List.of(sourceWarehouseId));
         Map<Long, WarehouseInfoDTO> targetWarehouseMap = basicDataRepository.batchQueryWarehouses(List.of(targetWarehouseId));
 
-        // 2. 确认调拨单（领域方法会自动设置调拨时间和状态）
-        transferOrder.confirm();
-        transferOrderRepository.update(transferOrder);
-
-        // 3. 执行库存变更：从源仓库减少库存，向目标仓库增加库存（传递冗余字段数据）
+        // 4. 执行库存变更：从源仓库减少库存，向目标仓库增加库存（传递冗余字段数据）
         inventoryChangeService.handleTransfer(transferOrder, materialMap, sourceWarehouseMap, targetWarehouseMap);
     }
 
